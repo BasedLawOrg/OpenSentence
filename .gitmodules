@@ -1,0 +1,3 @@
+[submodule "vendor/OpenPC"]
+	path = vendor/OpenPC
+	url = https://github.com/BasedLawOrg/OpenPC

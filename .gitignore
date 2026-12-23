@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+dist/
+dist-single/
+*.local
+
+# CALCRIM PDFs: never commit (BUILD_PLAN.md 2.5)
+vendor/calcrim/
+
+# Local list of client names and case numbers, one per line; the pre-commit hook rejects matches
+.pii-blocklist

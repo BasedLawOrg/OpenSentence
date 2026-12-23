@@ -1,0 +1,27 @@
+#!/bin/sh
+# Reject commits that contain anything listed in .pii-blocklist (one literal string per line, # for comments),
+# in file contents or file names, and reject the CALCRIM PDFs. Never prints the matched text.
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+if git diff --cached --name-only --diff-filter=ACMR | grep -qiE '^vendor/calcrim/|^\.pii-blocklist$'; then
+  echo "pre-commit: vendor/calcrim/ and .pii-blocklist must not be committed." >&2
+  exit 1
+fi
+
+[ -f .pii-blocklist ] || exit 0
+patterns=$(mktemp) || exit 1
+trap 'rm -f "$patterns"' EXIT
+tr -d '\r' < .pii-blocklist | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | grep -vE '^(#|$)' > "$patterns"
+[ -s "$patterns" ] || exit 0
+
+if git diff --cached --name-only --diff-filter=ACMR | grep -qiF -f "$patterns"; then
+  echo "pre-commit: a staged file name matches .pii-blocklist." >&2
+  exit 1
+fi
+hits=$(git grep --cached -liF -f "$patterns" -- . ':!vendor')
+if [ -n "$hits" ]; then
+  echo "pre-commit: these files contain text listed in .pii-blocklist:" >&2
+  echo "$hits" | sed 's/^/  /' >&2
+  exit 1
+fi
