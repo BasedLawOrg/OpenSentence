@@ -28,6 +28,11 @@ describe('term arithmetic', () => {
 });
 
 describe('5.1 punishment', () => {
+  it('warns that attempted second-degree robbery has its own term, and leaves other attempts alone', () => {
+    for (const id of ['pc-86', 'pc-82']) expect(codes(one(id, { attempt: 'half' })), id).toContain('attempted-robbery-2');
+    for (const id of ['pc-85', 'pc-313']) expect(codes(one(id, { attempt: 'half' })), id).not.toContain('attempted-robbery-2');
+    expect(codes(one('pc-86'))).not.toContain('attempted-robbery-2');
+  });
   it('17(b) uses the misdemeanor row and drops enhancements', () => {
     const r = one(ROW.adw, { reduced17b: true, enhancements: [enh('12022_7_a')] });
     expect([r.misdemeanorDays, m(r.determinate), kind(r).serious, r.confinement.place]).toEqual([364, 0, false, 'county_jail_misdemeanor']);

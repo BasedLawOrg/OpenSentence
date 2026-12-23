@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { appliesTo, enhancementById, ENHANCEMENTS, type EnhancementDef, type EnhancementTerm } from '../data/enhancements';
 import { offenseById, type Offense } from '../data/openpc';
 import { parsePunishment } from '../data/punishment';
-import { searchCharges, type ChargeHit } from '../data/search';
+import { noRowText, searchCharges, type ChargeHit } from '../data/search';
 import { stepDowns, type CountResult, type Result } from '../engine/calculate';
 import { isMurder, misdemeanorRows, OWN_ATTEMPT_TERM, scaleTerm, term, upperAllowed } from '../engine/terms';
 import type { Count, EnhancementOnCount, Mode, ProofBasis, Punishment, Scenario, TermChoice, Warning } from '../engine/types';
@@ -48,8 +48,8 @@ export function Charges({ s, result, edit }: { s: Scenario; result: Result; edit
       <div className="add">
         <Combo<ChargeHit> label="Add charge" placeholder="Add a charge: 245a1, 211, 664/187, burglary" autoFocus={!s.counts.length}
           search={q => searchCharges(q)} itemKey={h => h.offense.id} onAdd={h => edit(addCount(s, h.offense, h.attempt))}
-          render={h => <><b>{h.attempt ? '664/' : ''}{h.offense.code} {h.offense.section}</b> <span className="tag">{h.offense.severity}</span><span>{h.offense.desc}</span> <span className="muted">{h.offense.sentence}</span></>}
-          empty={q => (ENHANCEMENTS.some(d => flat(q).replace(/^(pc|hs|vc)/, '') && flat(offenseById.get(d.id)!.section).startsWith(flat(q).replace(/^(pc|hs|vc)/, '')))
+          render={h => <><b>{h.attempt ? '664/' : ''}{h.offense.code} {h.offense.section}</b> <span className="tag">{h.offense.severity}</span><span>{h.offense.desc}</span> <span className="muted">{h.offense.sentence}</span>{h.note && <span className="via">{h.note[0].toUpperCase() + h.note.slice(1)}</span>}</>}
+          empty={q => noRowText(q) ?? (ENHANCEMENTS.some(d => flat(q).replace(/^(pc|hs|vc)/, '') && flat(offenseById.get(d.id)!.section).startsWith(flat(q).replace(/^(pc|hs|vc)/, '')))
             ? 'That is an enhancement. Add the charge first, then use "Add enhancement" under it.' : `No charge matches "${q}".`)} />
         <div className="strikes">
           <span id="strikes">Prior strikes</span>

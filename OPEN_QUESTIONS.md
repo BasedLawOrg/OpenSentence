@@ -54,6 +54,12 @@ All answered 2026-12-23 and in the engine.
 
 **Citations.** Read on 2026-12-23: *Briceno* (CourtListener, in part); *Dotson*, *Lopez*, *Montes*, *Jones*, *Felix*, *Vargas*, *Jefferson*, *Dieck*, and *Garcia* (1999) 20 Cal.4th 490 (scocal.stanford.edu). *In re Varnell*'s cite was confirmed but the case was not read. Still to verify, because the statute sites blocked automated access: the current text of PC 664, 190, 669, 1168(b), 19.2 and 4019(e). The other cases cited come from the plan.
 
+## A3. Raised by the section aliases (2026-12-23)
+
+1. **Attempted second-degree robbery.** The engine uses half of 2, 3 or 5 years under PC 664(a), per plan §5.1. PC 213(b) says "notwithstanding Section 664", and *People v. Moody* (2002) 96 Cal.App.4th 987 gives 16 months, 2 or 3 years. *Moody* was confirmed from search excerpts, not read in full; *People v. Neely* (2009) 176 Cal.App.4th 787 looks related and was not read. The app warns and still uses half. **Open: change the term to 16 months, 2 or 3 years?**
+2. **PC 288a to 287.** The alias carries subdivisions across. PC 189(a) refers to "former Section 288a"; the 2018 renumbering bill itself couldn't be opened. Before 2019 some subdivisions may have differed.
+3. **Old weapons sections** follow the Law Revision Commission's disposition table (clrc.ca.gov/M300.html). Rows give today's terms, not those in force on an old offense date.
+
 ## B. Fields the plan's data model needs (added in Phase 1)
 
 - A per-count "mandatory consecutive" checkbox (§5.4 calls for one; §4 has no field).
@@ -71,6 +77,9 @@ All answered 2026-12-23 and in the engine.
 4. **41 felony rows end in "OR J" but aren't marked as wobblers.** Is that intended? Ids: fg-10, pc-57, pc-186, pr-312, pc-403, pc-477, wi-553, wi-556, ec-628, ec-629, ec-630, wi-639, pc-674, cc-692, cc-702, cc-703, pc-812, pc-815, pc-934, pc-948, pc-1110, pc-1255, bp-1306, bp-1358, fa-1391, bp-1403, hs-1575, pc-1829, hs-1982, hs-1986, pc-2522, pc-2661, hs-2837, pc-3067, hs-3533, pc-3699, pc-3700, el-3840, el-3841, el-3842, el-3866.
 5. **Overlapping custody periods** are counted twice in the custody tab, with a warning. The attorney wants them merged (question 11).
 6. **Wobblers without a clear misdemeanor row:** 128 felony wobbler rows have no misdemeanor row with the same section, and 13 have several (question 10).
+
+7. **Sections cited in charging papers with no row.** OpenSentence finds these through `src/data/aliases.ts`; Open P.C. could do the same: PC 212.5, 213(a)(1)(B), 213(a)(2), 189, 190, 193, 193.5, 204, 206.1, 208(a), 262, 264(a), 461, 473(a), 486, 488, 489, 490, 490.2, 514, 519, 520; VC 23103.5, 23536, 23550, 23550.5, 23554, 23560; and the weapons sections from before 2012.
+8. **Terms with no row at all.** The app explains these and adds nothing: PC 191.5(d) (15 to life), PC 208(b) (5, 8 or 11), PC 264(c) (9, 11 or 13; or 7, 9 or 11), VC 20001(b)(2) (2, 3 or 4), VC 23566 (2, 3 or 4), VC 23540 and 23546 (up to 1 year). VC 23153(e) has no row either; search offers the other 23153 rows as the closest match.
 
 ## Resolved
 

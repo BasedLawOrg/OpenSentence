@@ -122,6 +122,9 @@ export function resolvePunishment(c: Count, s: Scenario, log: Log): { row: Offen
       p = { kind: 'triad', low: 60, mid: 84, up: 108 };
       cite = 'PC 664(a)';
     } else {
+      // PC 213(b) sets this attempt apart from PC 664. The half term stays until the attorney decides (OPEN_QUESTIONS A3).
+      if (row.code === 'PC' && row.base === '211' && p.kind === 'triad' && p.up === 60)
+        warn('attempted-robbery-2', 'Attempted second-degree robbery is 16 months, 2 or 3 years, not half the term. This total still uses half: 1 year, 18 months or 30 months.', 'PC 213(b); PC 18(a); People v. Moody (2002) 96 Cal.App.4th 987');
       half = true;
       cite = `${own}; PC 664(a)`;
       step('Attempt', 'Half the completed term', 'PC 664(a)');
