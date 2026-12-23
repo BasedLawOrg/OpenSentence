@@ -56,7 +56,8 @@ All answered 2026-12-23 and in the engine.
 
 ## A3. Raised by the section aliases (2026-12-23)
 
-1. **Attempted second-degree robbery.** The engine uses half of 2, 3 or 5 years under PC 664(a), per plan §5.1. PC 213(b) says "notwithstanding Section 664", and *People v. Moody* (2002) 96 Cal.App.4th 987 gives 16 months, 2 or 3 years. *Moody* was confirmed from search excerpts, not read in full; *People v. Neely* (2009) 176 Cal.App.4th 787 looks related and was not read. The app warns and still uses half. **Open: change the term to 16 months, 2 or 3 years?**
+1. **Attempted second-degree robbery** is 16 months, 2 or 3 years, not half. PC 213(b); PC 18(a); *People v. Moody* (2002) 96 Cal.App.4th 987. This departs from plan §5.1. *Moody* was confirmed from search excerpts, not read in full.
+   - **Answered 2026-12-23:** Follow *Moody*.
 2. **PC 288a to 287.** The alias carries subdivisions across. PC 189(a) refers to "former Section 288a"; the 2018 renumbering bill itself couldn't be opened. Before 2019 some subdivisions may have differed.
 3. **Old weapons sections** follow the Law Revision Commission's disposition table (clrc.ca.gov/M300.html). Rows give today's terms, not those in force on an old offense date.
 

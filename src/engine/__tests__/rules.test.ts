@@ -28,10 +28,18 @@ describe('term arithmetic', () => {
 });
 
 describe('5.1 punishment', () => {
-  it('warns that attempted second-degree robbery has its own term, and leaves other attempts alone', () => {
-    for (const id of ['pc-86', 'pc-82']) expect(codes(one(id, { attempt: 'half' })), id).toContain('attempted-robbery-2');
-    for (const id of ['pc-85', 'pc-313']) expect(codes(one(id, { attempt: 'half' })), id).not.toContain('attempted-robbery-2');
-    expect(codes(one('pc-86'))).not.toContain('attempted-robbery-2');
+  it('attempted second-degree robbery is 16 months, 2 or 3 years; first-degree is still half', () => {
+    const t = (id: string, o: Partial<Count>) => m(one(id, { attempt: 'half', ...o }).determinate);
+    for (const id of ['pc-86', 'pc-82']) {
+      expect([t(id, { choice: 'low' }), t(id, { choice: 'mid' }), t(id, { choice: 'up', upperBasis: 'jury' })], id).toEqual([16, 24, 36]);
+      expect(one(id, { attempt: 'half' }).steps.some(x => x.cite.includes('PC 213(b)')), id).toBe(true);
+    }
+    expect([t('pc-85', { choice: 'low' }), t('pc-82', { optionIndex: 1, choice: 'low' })]).toEqual([18, 18]);
+    expect(m(one('pc-86').determinate)).toBe(36);
+  });
+  it('the Moody subordinate term: one-third of 2 years, doubled for a strike, is 16 months', () => {
+    const r = run([count(1, ROW.volManslaughter, { choice: 'mid' }), count(2, 'pc-86', { attempt: 'half' })], { priors: [prior(1)] });
+    expect(m(r.subordinates)).toBe(16);
   });
   it('17(b) uses the misdemeanor row and drops enhancements', () => {
     const r = one(ROW.adw, { reduced17b: true, enhancements: [enh('12022_7_a')] });

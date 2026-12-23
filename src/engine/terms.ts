@@ -37,6 +37,10 @@ export const isMurder = (o: Offense) => o.code === 'PC' && o.base === '187';
 export const misdemeanorRows = (o: Offense) => OFFENSES.filter(x => x.severity === 'M' && x.code === o.code && x.section === o.section);
 export const defaultAttempt = (o: Offense) => (/^ATT/.test(o.desc) ? 'builtin' : 'none') as Count['attempt'];
 
+/** Attempted second-degree robbery has its own term: PC 213(b) applies "notwithstanding Section 664", so it isn't halved. */
+export const isRobbery2 = (o: Offense, p: Punishment) => o.code === 'PC' && o.base === '211' && p.kind === 'triad' && p.up === 60;
+export const ATTEMPTED_ROBBERY_2 = { kind: 'triad', low: 16, mid: 24, up: 36 } as const;
+
 /** Attempts whose term comes from PC 664, not from the row's punishment. */
 export const OWN_ATTEMPT_TERM: Count['attempt'][] = ['murder_unpremeditated', 'murder_premeditated', 'life_offense'];
 
@@ -121,10 +125,11 @@ export function resolvePunishment(c: Count, s: Scenario, log: Log): { row: Offen
       if (mode === 'life_offense' && !life()) warn('attempt-mode', `${own} does not carry life or death in Open P.C., so its attempt is normally half the term.`, 'PC 664(a)');
       p = { kind: 'triad', low: 60, mid: 84, up: 108 };
       cite = 'PC 664(a)';
+    } else if (isRobbery2(row, p)) {
+      p = ATTEMPTED_ROBBERY_2;
+      cite = 'PC 213(b); PC 18(a); People v. Moody (2002) 96 Cal.App.4th 987';
+      step('Attempted second-degree robbery', '16 months, 2 or 3 years', cite);
     } else {
-      // PC 213(b) sets this attempt apart from PC 664. The half term stays until the attorney decides (OPEN_QUESTIONS A3).
-      if (row.code === 'PC' && row.base === '211' && p.kind === 'triad' && p.up === 60)
-        warn('attempted-robbery-2', 'Attempted second-degree robbery is 16 months, 2 or 3 years, not half the term. This total still uses half: 1 year, 18 months or 30 months.', 'PC 213(b); PC 18(a); People v. Moody (2002) 96 Cal.App.4th 987');
       half = true;
       cite = `${own}; PC 664(a)`;
       step('Attempt', 'Half the completed term', 'PC 664(a)');

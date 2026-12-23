@@ -4,7 +4,7 @@ import { offenseById, type Offense } from '../data/openpc';
 import { parsePunishment } from '../data/punishment';
 import { noRowText, searchCharges, type ChargeHit } from '../data/search';
 import { stepDowns, type CountResult, type Result } from '../engine/calculate';
-import { isMurder, misdemeanorRows, OWN_ATTEMPT_TERM, scaleTerm, term, upperAllowed } from '../engine/terms';
+import { ATTEMPTED_ROBBERY_2, isMurder, isRobbery2, misdemeanorRows, OWN_ATTEMPT_TERM, scaleTerm, term, upperAllowed } from '../engine/terms';
 import type { Count, EnhancementOnCount, Mode, ProofBasis, Punishment, Scenario, TermChoice, Warning } from '../engine/types';
 import { addCount, newEnhancement, patchCount, patchEnhancement, removeCount, setPrincipal, setStrikeCount } from '../store/edit';
 import { Check, Combo, Pick, Steps, TermPicker } from './controls';
@@ -68,13 +68,15 @@ export function Charges({ s, result, edit }: { s: Scenario; result: Result; edit
   );
 }
 
-/** The triad behind the Low / Mid / Up buttons, with an attempt's halving or 5-7-9. */
-function triadFor(c: Count, row: Offense): Record<TermChoice, string> | null {
+/** The triad behind the Low / Mid / Up buttons, with an attempt's halving or its own term. */
+export function triadFor(c: Count, row: Offense): Record<TermChoice, string> | null {
   let p: Punishment | null | undefined = parsePunishment(row.sentence, 'F');
   if (p?.kind === 'options') p = p.options[c.optionIndex ?? 0]?.p ?? p.options[0].p;
-  if (c.attempt === 'murder_unpremeditated' || c.attempt === 'life_offense' || (c.attempt === 'half' && p && ['indeterminate', 'lwop', 'death'].includes(p.kind))) p = { kind: 'triad', low: 60, mid: 84, up: 108 };
+  let half = c.attempt === 'half';
+  if (half && p && isRobbery2(row, p)) { p = ATTEMPTED_ROBBERY_2; half = false; }
+  if (c.attempt === 'murder_unpremeditated' || c.attempt === 'life_offense' || (c.attempt === 'half' && p && ['indeterminate', 'lwop', 'death'].includes(p.kind))) { p = { kind: 'triad', low: 60, mid: 84, up: 108 }; half = false; }
   if (p?.kind !== 'triad') return null;
-  const show = (m: number) => shortTerm(c.attempt === 'half' ? scaleTerm(term(m), 1, 2) : term(m));
+  const show = (m: number) => shortTerm(half ? scaleTerm(term(m), 1, 2) : term(m));
   return { low: show(p.low), mid: show(p.mid), up: show(p.up) };
 }
 

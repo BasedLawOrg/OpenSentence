@@ -66,7 +66,10 @@ describe('export and import', () => {
   });
   it('round-trips encrypted, and hides the names', async () => {
     const c = full(), text = await exportCases([c], pass), o = openExport(text);
-    expect(text).not.toMatch(/Doe|SYNTH/);
+    // Random base64 can spell a bare "Doe", so look for text with characters around it that base64 lacks.
+    const leaks = /Doe\\?"|SYNTH-|scenarios/;
+    expect(await exportCases([c])).toMatch(leaks);
+    expect(text).not.toMatch(leaks);
     const h = JSON.parse(JSON.parse(text).header);
     expect([h.iterations, atob(h.salt).length, atob(h.iv).length]).toEqual([600000, 16, 12]);
     if (!o.encrypted) throw new Error('not encrypted');
