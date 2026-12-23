@@ -17,7 +17,7 @@ import { Summary } from './Summary';
 import { Tools } from './Tools';
 import { totalText } from './why';
 
-const CUSTODY = ['custody-dates', 'custody-overlap', 'custody-open', 'custody-after', 'rate-override'], RELEASE = ['cdcr-unverified', 'life-no-release'];
+const CUSTODY = ['custody-dates', 'custody-overlap', 'custody-after', 'rate-override'], RELEASE = ['cdcr-unverified', 'life-no-release'];
 type Ask = 'new' | 'clone' | 'rename' | 'delete' | null;
 
 export function Workspace({ c }: { c: Case }) {

@@ -65,7 +65,8 @@ All answered 2026-12-23 and in the engine.
 
 1. **CDCR rates are checked.** Every rate in plan §5.11 matches 15 CCR § 3043.2 as read on law.cornell.edu on 2026-12-23 (last changed 2024-07-01). That page gives no "current through" date. The group names A1, A2, B, D1, M and F come from the plan; the regulation speaks of minimum custody, fire camp and Work Group F.
 2. **Pending Supreme Court case.** *Criminal Justice Legal Foundation v. CDCR* (Cal. Ct. App., July 28, 2025, C100274) limits using these credits to advance parole eligibility on indeterminate terms. The Supreme Court granted review limited to that point. The app gives no date for a life term, so nothing changes now. This comes from search excerpts; neither the opinion nor the docket was read.
-3. **Custody that is still open.** The plan and Open P.C. count it through today. If the sentencing date is a different day, the app keeps that count and says so. Should it count through the sentencing date instead?
+3. **Custody that is still open.** The plan (§5.10) and Open P.C. count it through today. Should it count through the sentencing date?
+   - **Answered 2026-12-23:** Yes. Open custody counts through the sentencing date once one is entered, and through today otherwise. Open P.C. still stops at today, so the two tools can differ.
 4. **Certified record of a prior.** Ticking CRC 4.421(c), "other factor", used to unlock the upper term on a certified record. That now takes its own entry, "the bare fact of a prior conviction". A case saved with the old tick shows the lock again until the new entry is ticked.
 5. **Credit after sentencing in county jail** uses the same rate as before sentencing, as §5.11 says, including a rate set by hand or the rate for custody before October 2011.
 

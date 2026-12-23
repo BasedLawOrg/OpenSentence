@@ -398,11 +398,13 @@ describe('custody warnings', () => {
     const r = run([count(1, ROW.burglary2)], { sentencingDate, custody: { mode: 'dates', days: [], periods } });
     return [r.credits.actual, ...codes(r).filter(c => c.startsWith('custody'))];
   };
-  it('a blank row is ignored, and an open period on another sentencing date is explained', () => {
+  it('a blank row is ignored, and an open period runs through sentencing', () => {
     expect(w(undefined, [{ from: '' }])).toEqual([0]);
     expect(w('2026-06-01', [{ from: '2026-05-31' }])).toEqual([2]);
-    expect(w('2026-07-01', [{ from: '2026-05-31' }])).toEqual([2, 'custody-open']);
+    expect(w('2026-07-01', [{ from: '2026-05-31' }])).toEqual([32]);
     expect(w('2026-05-01', [{ from: '2026-04-01', to: '2026-05-02' }])).toEqual([32, 'custody-after']);
+    expect(w('2026-05-31', [{ from: '2026-05-30' }])).toEqual([2]);
+    expect(w('2026-05-01', [{ from: '2026-05-30' }])).toEqual([0, 'custody-dates']);
     expect(w(undefined, [{ from: '2026-08-01' }])).toEqual([0, 'custody-dates']);
   });
   it('a row shows its own days', () => expect([periodDays({ from: '2026-01-01', to: '2026-01-02' }, TODAY), periodDays({ from: '', to: '2026-01-02' }, TODAY)]).toEqual([2, null]));

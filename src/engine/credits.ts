@@ -29,13 +29,15 @@ export function tierFor(v: number): Tier { return TIERS.find(t => Math.abs(t.v -
 // ---- Presentence credit (BUILD_PLAN.md 5.10).
 export interface PresentenceCredit { actual: number; conduct: number; total: number; tier: Tier; rule: string; cite: string }
 
+/** Where an open period stops: the sentencing date, else today (attorney's answer, OPEN_QUESTIONS.md A4.3). */
+export const custodyEnd = (s: Pick<Scenario, 'sentencingDate'>, today: Date): Date => DateMath.parse(s.sentencingDate) ?? today;
 /** Days in one period, both ends counted. Null when a date is missing or reversed. */
-export function periodDays(p: CustodyPeriod, today: Date): number | null {
-  const a = DateMath.parse(p.from), b = p.to ? DateMath.parse(p.to) : today;
+export function periodDays(p: CustodyPeriod, end: Date): number | null {
+  const a = DateMath.parse(p.from), b = p.to ? DateMath.parse(p.to) : end;
   return !a || !b || a > b ? null : DateMath.diffDays(a, b) + 1;
 }
 
-/** Actual days. Both ends count (PC 2900.5); an open period runs through today; overlaps are merged. */
+/** Actual days. Both ends count (PC 2900.5); an open period runs through sentencing, or today if no date is set; overlaps are merged. */
 export function actualDays(custody: Scenario['custody'], today: Date, log: Log, sentencing?: string): number {
   if (custody.mode === 'days') return custody.days.reduce((n, d) => n + (d > 0 ? Math.floor(d) : 0), 0);
   const warn = (code: string, text: string) => log.warnings.push({ code, level: 'warn', text, cite: 'PC 2900.5' });
@@ -43,13 +45,11 @@ export function actualDays(custody: Scenario['custody'], today: Date, log: Log, 
   const day = DateMath.parse(sentencing);
   custody.periods.forEach((p, i) => {
     if (!p.from && !p.to) return;
-    const a = DateMath.parse(p.from), b = p.to ? DateMath.parse(p.to) : today;
-    if (!a || !b || a > b) warn('custody-dates', `Custody period ${i + 1} ${!a ? 'needs a start date' : p.to ? 'has a missing or reversed end date' : 'starts after today and has no end date'}, so it was left out.`);
+    const a = DateMath.parse(p.from), b = p.to ? DateMath.parse(p.to) : day ?? today;
+    if (!a || !b || a > b) warn('custody-dates', `Custody period ${i + 1} ${!a ? 'needs a start date' : p.to ? 'has a missing or reversed end date' : `starts after ${day ? 'sentencing' : 'today'} and has no end date`}, so it was left out.`);
     else {
       spans.push({ a, b });
-      // The plan and Open P.C. count an open period through today, so a different sentencing date needs a closing date.
-      if (day && !p.to && DateMath.diffDays(today, day)) warn('custody-open', `Custody period ${i + 1} has no end date, so it is counted through today, not through sentencing. Enter an end date to count to that day.`);
-      else if (day && b > day) warn('custody-after', `Custody period ${i + 1} runs past the sentencing date. Presentence credit stops at sentencing.`);
+      if (day && b > day) warn('custody-after', `Custody period ${i + 1} runs past the sentencing date. Presentence credit stops at sentencing.`);
     }
   });
   spans.sort((x, y) => x.a.getTime() - y.a.getTime());

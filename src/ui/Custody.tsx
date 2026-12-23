@@ -1,5 +1,5 @@
 import type { Result } from '../engine/calculate';
-import { periodDays, TIERS } from '../engine/credits';
+import { custodyEnd, periodDays, TIERS } from '../engine/credits';
 import { DateMath } from '../engine/dates';
 import type { CustodyPeriod, Scenario, Warning } from '../engine/types';
 import { Warnings } from './Charges';
@@ -8,7 +8,7 @@ import { Icon } from './icons';
 
 /** Presentence credit (plan sections 5.10 and 6.5), laid out like Open P.C.'s custody tab. */
 export function Custody({ s, result, warnings, edit }: { s: Scenario; result: Result; warnings: Warning[]; edit: (next: Scenario, removed?: string) => void }) {
-  const c = s.custody, { credits } = result, today = DateMath.today();
+  const c = s.custody, { credits } = result, end = custodyEnd(s, DateMath.today()), dated = !!DateMath.parse(s.sentencingDate);
   const put = (patch: Partial<Scenario['custody']>, removed?: string) => edit({ ...s, custody: { ...c, ...patch } }, removed);
   // An empty first row shows without being saved.
   const periods: CustodyPeriod[] = c.periods.length ? c.periods : [{ from: '' }], days = c.days.length ? c.days : [0];
@@ -21,16 +21,16 @@ export function Custody({ s, result, warnings, edit }: { s: Scenario; result: Re
           <button type="button" aria-pressed={c.mode === 'dates'} onClick={() => put({ mode: 'dates' })}>Dates</button>
           <button type="button" aria-pressed={c.mode === 'days'} onClick={() => put({ mode: 'days' })}>Day counts</button>
         </span>
-        <span className="muted small">{c.mode === 'dates' ? 'The first and last day both count. Leave the end blank if still in custody.' : 'Enter the actual days in custody for each period.'}</span>
+        <span className="muted small">{c.mode === 'dates' ? 'The first and last day both count. Leave the end blank if still in custody: it counts through the sentencing date, or today if none is set.' : 'Enter the actual days in custody for each period.'}</span>
       </div>
       <ul className="periods">
         {c.mode === 'dates' ? periods.map((p, i) => {
-          const n = periodDays(p, today);
+          const n = periodDays(p, end);
           return (
             <li key={i}>
               <DateField label={`Period ${i + 1}: in`} value={p.from} onChange={v => setPeriod(i, { from: v ?? '' })} />
               <DateField label="Out" name={`Period ${i + 1}: out`} value={p.to} onChange={to => setPeriod(i, { to })} />
-              <span className="fixed"><b>{n === null ? '—' : `${n.toLocaleString()} ${n === 1 ? 'day' : 'days'}`}</b>{n !== null && !p.to && <span className="muted small">to today</span>}</span>
+              <span className="fixed"><b>{n === null ? '—' : `${n.toLocaleString()} ${n === 1 ? 'day' : 'days'}`}</b>{n !== null && !p.to && <span className="muted small">{dated ? 'to sentencing' : 'to today'}</span>}</span>
               {c.periods.length > 0 && <button className="icon-button" title="Remove period" aria-label={`Remove period ${i + 1}`} onClick={() => put({ periods: c.periods.filter((_, j) => j !== i) }, `Removed custody period ${i + 1}.`)}><Icon name="trash" /></button>}
             </li>);
         }) : days.map((d, i) => (

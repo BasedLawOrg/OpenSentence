@@ -32,6 +32,10 @@ describe('release section', () => {
 });
 
 describe('the other sections', () => {
+  it('open custody runs to sentencing, and the row matches the total', () => {
+    const s = scenario([count(1, ROW.burglary2)], { sentencingDate: '2027-01-15', custody: { mode: 'dates', periods: [{ from: '2027-01-01' }], days: [] } });
+    expect(text(<Custody s={s} result={run(s)} warnings={[]} edit={none} />)).toMatch(/15 days *to sentencing.*Actual days 15 /);
+  });
   it('render with and without counts', () => {
     const full = scenario([count(1, ROW.robbery2, { offenseDate: '2024-01-01', enhancements: [enh('12022_53_b')] })],
       { dob: '2002-01-01', priors: [prior(1)], factors: { aggravating: AGGRAVATING.map(f => f.id), mitigating: [], lowTerm: [], mit1385c: [], notes: '', proof: { 'CRC 4.421(b)(2)': 'certified_record_fact_of_conviction' } } });
