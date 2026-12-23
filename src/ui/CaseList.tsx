@@ -21,6 +21,12 @@ export function CaseList({ cases, persistent }: { cases: Case[]; persistent: boo
         <button className="primary" onClick={() => show({ kind: 'add' })}>Add case</button>
       </div>
 
+      {/* When storage is blocked, App shows a stronger banner instead. */}
+      {persistent && (
+        <div className="banner" role="note">
+          <strong>Clearing your browser data deletes your cases.</strong> They are saved only in this browser, on this computer. Export them regularly to keep a backup.
+        </div>)}
+
       <div className="table-wrap">
         {shown.length ? (
           <table>
@@ -40,7 +46,6 @@ export function CaseList({ cases, persistent }: { cases: Case[]; persistent: boo
       </div>
 
       <footer>
-        <p className="muted small">{persistent ? 'Cases stay in this browser only. Export them to keep a backup: clearing browser data deletes them.' : ''}</p>
         <button disabled={!cases.length} onClick={() => show({ kind: 'export' })}>Export</button>
         <button onClick={() => file.current!.click()}>Import</button>
         <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Import file" onChange={async e => {
