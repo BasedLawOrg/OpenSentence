@@ -48,7 +48,7 @@ export function Charges({ s, result, edit, show }: { s: Scenario; result: Result
       <div className="add">
         <Combo<ChargeHit> label="Add charge" placeholder="Add a charge: 245a1, 211, 664/187, burglary" autoFocus={!s.counts.length}
           search={q => searchCharges(q)} itemKey={h => h.offense.id} onAdd={h => edit(addCount(s, h.offense, h.attempt))}
-          render={h => <><b>{h.attempt ? '664/' : ''}{h.offense.code} {h.offense.section}</b> <span className="tag">{h.offense.severity}</span><span>{h.offense.desc}</span> <span className="muted">{h.offense.sentence}</span>{h.note && <span className="via">{h.note[0].toUpperCase() + h.note.slice(1)}</span>}</>}
+          render={h => <><b>{h.offense.code} {h.attempt ? '664/' : ''}{h.offense.section}</b> <span className="tag">{h.offense.severity}</span><span>{h.offense.desc}</span> <span className="muted">{h.offense.sentence}</span>{h.note && <span className="via">{h.note[0].toUpperCase() + h.note.slice(1)}</span>}</>}
           empty={q => noRowText(q) ?? (ENHANCEMENTS.some(d => flat(q).replace(/^(pc|hs|vc)/, '') && flat(offenseById.get(d.id)!.section).startsWith(flat(q).replace(/^(pc|hs|vc)/, '')))
             ? 'That is an enhancement. Add the charge first, then use "Add enhancement" under it.' : `No charge matches "${q}".`)} />
         <div className="strikes">
@@ -83,7 +83,7 @@ export function triadFor(c: Count, row: Offense): Record<TermChoice, string> | n
 function CountRow({ c, s, r, result, edit, show, open, setOpen }: { c: Count; s: Scenario; r: CountResult; result: Result; edit: Edit; show: Show; open: boolean; setOpen: (v: boolean) => void }) {
   const [why, setWhy] = useState(false), [adding, setAdding] = useState(false), proof = useRef<HTMLSelectElement>(null);
   const charged = offenseById.get(c.offenseId)!, set = (patch: Partial<Count>) => edit(patchCount(s, c.id, patch));
-  const attempt = c.attempt !== 'none' && c.attempt !== 'builtin', name = `${attempt ? '664/' : ''}${charged.code} ${charged.section}`;
+  const attempt = c.attempt !== 'none' && c.attempt !== 'builtin', name = `${charged.code} ${attempt ? '664/' : ''}${charged.section}`;
   const resolved = r.resolved, choice = resolved.kind === 'determinate' ? resolved.choice : null, triad = choice ? triadFor(c, charged) : null;
   const punishment = r.felony || charged.severity === 'M' ? parsePunishment(charged.sentence, charged.severity === 'M' ? 'M' : 'F') : null;
   const murder = r.felony && isMurder(charged) && !attempt, rows = c.reduced17b ? misdemeanorRows(charged) : [];

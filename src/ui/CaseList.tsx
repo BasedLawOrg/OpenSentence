@@ -40,7 +40,7 @@ export function CaseList({ cases, persistent }: { cases: Case[]; persistent: boo
               <button className={sort.by === k ? `sort on${sort.down ? '' : ' up'}` : 'sort'} onClick={() => setSort({ by: k, down: sort.by === k && !sort.down })}>{label}<Icon name="down" /></button></th>))}
             <th><span className="sr">Actions</span></th></tr></thead>
           <tbody>{shown.map(c => (
-            <tr key={c.id}>
+            <tr key={c.id} onClick={e => { if (!(e.target as Element).closest('a, button')) location.hash = `#/case/${c.id}`; }}>
               <td className="last"><a href={`#/case/${c.id}`} aria-label={`View ${caseName(c)}`}>{c.last || '—'}</a></td><td className="first">{c.first}</td><td className="middle">{c.middle}</td><td className="caseNo">{c.caseNo}</td>
               <td className="createdAt">{new Date(c.createdAt).toLocaleDateString()}</td><td className="status">{c.status}</td>
               <td className="actions">
