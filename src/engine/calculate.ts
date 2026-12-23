@@ -19,11 +19,17 @@ export interface CountResult {
   base: Term; enhancements: Term;
   /** What the count adds to the determinate total. */
   contributes: Term;
+  /** The base part and enhancement part of `contributes`: full, or one-third for a subordinate count. */
+  counted: { base: Term; enhancements: Term };
+  /** Each enhancement's term as counted. One that was left out has no entry. */
+  enhancementTerms: { id: string; term: Term; life?: Term }[];
 }
 export interface Result {
   counts: CountResult[];
   principalId: string | null;
   principalBase: Term; principalEnhancements: Term; subordinates: Term; fullTerm: Term;
+  /** The two parts of `subordinates`. */
+  subordinateBase: Term; subordinateEnhancements: Term;
   /** Determinate enhancements on life counts, including 667(a) on each third-strike count. */
   onLifeCounts: Term;
   statusEnhancements: Term;
@@ -74,11 +80,11 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     if (c.status !== 'convicted') {
       const quiet: Log = { steps: [], warnings: [] };
       const { row, felony, resolved } = resolvePunishment(c, s, quiet);
-      return { id: c.id, n: c.n, row, felony, role: 'not_convicted', resolved, classification: classify(c, row, felony), strikes: 0, thirdStrike: false, base: ZERO, enhancements: ZERO, contributes: ZERO };
+      return { id: c.id, n: c.n, row, felony, role: 'not_convicted', resolved, classification: classify(c, row, felony), strikes: 0, thirdStrike: false, base: ZERO, enhancements: ZERO, contributes: ZERO, counted: { base: ZERO, enhancements: ZERO }, enhancementTerms: [] };
     }
     const { row, felony, resolved } = resolvePunishment(c, s, log);
     const k = classify(c, row, felony);
-    const out: CountResult = { id: c.id, n: c.n, row, felony, role: 'unresolved', resolved, classification: k, strikes: 0, thirdStrike: false, base: ZERO, enhancements: ZERO, contributes: ZERO };
+    const out: CountResult = { id: c.id, n: c.n, row, felony, role: 'unresolved', resolved, classification: k, strikes: 0, thirdStrike: false, base: ZERO, enhancements: ZERO, contributes: ZERO, counted: { base: ZERO, enhancements: ZERO }, enhancementTerms: [] };
     for (const f of ['serious', 'violent'] as const) if (k[f].length) at(`Counts as ${f}`, k[f][0].text, [...new Set(k[f].map(r => r.cite))].join('; '));
 
     if (!felony) {
@@ -102,8 +108,8 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     // PC 186.22(b)(5) replaces the added gang term when the felony itself carries life (Lopez, Montes).
     const ownLife = resolved.kind === 'life' || resolved.kind === 'lwop' || resolved.kind === 'death';
     const gangOnLife = ownLife && c.enhancements.some(e => e.status === 'imposed' && isGangTerm(defOf(e)));
-    const { term: enh, lives } = conductEnhancements(c, row, stayed, gangOnLife);
-    out.enhancements = enh;
+    const { term: enh, lives, each } = conductEnhancements(c, row, stayed, gangOnLife);
+    out.enhancements = enh; out.enhancementTerms = each;
 
     const scheme = c.enhancements.find(e => e.status === 'imposed' && isScheme(defOf(e)) && (defOf(e).term as { handledBy?: string }).handledBy !== 'strikes');
     if (resolved.kind === 'unresolved' && !scheme) return out;
@@ -184,7 +190,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
       if (base.kind === 'life') out.base = base.term;
       if (!stayed) {
         life.push({ countId: c.id, label, kind: base.kind, min: base.kind === 'life' ? base.term : null, cite, consecutive });
-        if (enhInMinimum) out.enhancements = ZERO;
+        if (enhInMinimum) { out.enhancements = ZERO; out.enhancementTerms = out.enhancementTerms.filter(x => x.life); }
       }
     }
     if (!stayed) for (const l of lives) life.push({ ...l, consecutive });
@@ -199,17 +205,19 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   }
 
   /** The term an imposed enhancement carries, before any one-third reduction. */
-  function conductEnhancements(c: Count, row: Offense, stayed: boolean, skipGang: boolean): { term: Term; lives: LifeTerm[] } {
+  function conductEnhancements(c: Count, row: Offense, stayed: boolean, skipGang: boolean): { term: Term; lives: LifeTerm[]; each: CountResult['enhancementTerms'] } {
     let total = ZERO;
+    const each: CountResult['enhancementTerms'] = [];
     const lives: LifeTerm[] = [];
     for (const e of c.enhancements) {
       const orig = defOf(e);
       if (e.status !== 'imposed' || orig.scope === 'status' || isScheme(orig) || isBlocked(orig, row, c) || (skipGang && isGangTerm(orig))) continue;
       const v = enhancementTerm(e, c);
       if (v.life) lives.push({ countId: c.id, label: `Enhancement ${v.cite}`, kind: 'life', min: v.life, cite: v.cite, consecutive: !stayed });
+      if (v.life || !isZero(v.term)) each.push({ id: e.id, term: v.term, life: v.life });
       total = addTerms(total, v.term);
     }
-    return { term: total, lives };
+    return { term: total, lives, each };
   }
 
   function enhancementTerm(e: EnhancementOnCount, c: Count): { term: Term; life?: Term; cite: string } {
@@ -305,21 +313,27 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   const principal = chosen[0] ?? longest;
   if (chosen.length) warn('principal-override', `Count ${principal!.n} was made the principal term by hand.${principal !== longest ? ` Count ${longest!.n} is longer and is normally the principal.` : ''}`, 'PC 1170.1(a)', principal!.id);
 
-  let subordinates = ZERO, fullTerm = ZERO, onLifeCounts = ZERO;
+  let subordinateBase = ZERO, subordinateEnhancements = ZERO, subordinates = ZERO, fullTerm = ZERO, onLifeCounts = ZERO;
   if (principal) {
     principal.role = 'principal';
     principal.contributes = full(principal);
+    principal.counted = { base: principal.base, enhancements: principal.enhancements };
     step(`Count ${principal.n} is the principal term`, fmtTerm(principal.contributes), 'PC 1170.1(a)', principal.id, 'principal');
   }
   for (const r of counts) {
     if (r.role === 'subordinate' && r.resolved.kind === 'determinate') {
       const { base, enh } = third(r);
       r.contributes = addTerms(base, enh);
+      r.counted = { base, enhancements: enh };
+      r.enhancementTerms = r.enhancementTerms.map(x => ({ ...x, term: scaleTerm(x.term, 1, 3) }));
+      subordinateBase = addTerms(subordinateBase, base);
+      subordinateEnhancements = addTerms(subordinateEnhancements, enh);
       subordinates = addTerms(subordinates, r.contributes);
       step(`Count ${r.n}: one-third of the middle term${r.strikes ? ', doubled' : ''}`, fmtTerm(base), r.strikes ? 'PC 1170.1(a); PC 667(e)(1)' : 'PC 1170.1(a)', r.id, 'subordinate');
       if (!isZero(enh)) step(`Count ${r.n}: one-third of the enhancements`, fmtTerm(enh), 'PC 1170.1(a)', r.id, 'subordinate');
     } else if (r.role === 'full_term') {
       r.contributes = full(r);
+      r.counted = { base: r.base, enhancements: r.enhancements };
       fullTerm = addTerms(fullTerm, r.contributes);
       step(`Count ${r.n}: full consecutive term`, fmtTerm(r.contributes), `PC ${src.get(r.id)!.fullTermReason ?? '1170.1(h)'}`, r.id, 'full_term');
     }
@@ -381,6 +395,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     seen.add(d.id);
     const v = enhancementTerm(e, src.get(r.id)!);
     status = addTerms(status, v.term);
+    r.enhancementTerms = [...r.enhancementTerms, { id: e.id, term: v.term, life: v.life }];
     step(`Status enhancement ${citeOf(d)}, added once`, fmtTerm(v.term), v.cite, undefined, 'status');
   }
 
@@ -480,7 +495,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   const partial = {
     counts, principalId: principal?.id ?? null,
     principalBase: principal?.base ?? ZERO, principalEnhancements: principal?.enhancements ?? ZERO,
-    subordinates, fullTerm, onLifeCounts, statusEnhancements: status, aggregate, determinate, indeterminate: life, misdemeanorDays,
+    subordinates, subordinateBase, subordinateEnhancements, fullTerm, onLifeCounts, statusEnhancements: status, aggregate, determinate, indeterminate: life, misdemeanorDays,
     confinement, prop57, credits, release, cdcr, banner1385,
   };
   return { ...partial, flags: deriveFlags(s, partial), steps: log.steps, warnings: log.warnings };

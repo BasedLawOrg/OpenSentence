@@ -90,6 +90,7 @@ All answered 2026-12-23 and in the engine.
 
 7. **Sections cited in charging papers with no row.** OpenSentence finds these through `src/data/aliases.ts`; Open P.C. could do the same: PC 212.5, 213(a)(1)(B), 213(a)(2), 189, 190, 193, 193.5, 204, 206.1, 208(a), 262, 264(a), 461, 473(a), 486, 488, 489, 490, 490.2, 514, 519, 520; VC 23103.5, 23536, 23550, 23550.5, 23554, 23560; and the weapons sections from before 2012.
 8. **Terms with no row at all.** The app explains these and adds nothing: PC 191.5(d) (15 to life), PC 208(b) (5, 8 or 11), PC 264(c) (9, 11 or 13; or 7, 9 or 11), VC 20001(b)(2) (2, 3 or 4), VC 23566 (2, 3 or 4), VC 23540 and 23546 (up to 1 year). VC 23153(e) has no row either; search offers the other 23153 rows as the closest match.
+9. **Punishment sections with no statute text:** PC 17, 18, 19, 190, 193, 193.5, 204, 208, 264, 490, 520 and 664. When a report needs one of these, it says Open P.C. has no text for it.
 
 ## Resolved
 

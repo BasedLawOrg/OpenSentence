@@ -1,0 +1,467 @@
+{
+ "format": "opensentence",
+ "schemaVersion": 1,
+ "encrypted": false,
+ "exportedAt": "2026-12-23T22:57:04.041Z",
+ "cases": [
+  {
+   "id": "checkpoint5-a",
+   "last": "Doe",
+   "first": "Jane",
+   "caseNo": "SYNTH-001",
+   "status": "Open",
+   "createdAt": "2026-12-23T00:00:00.000Z",
+   "scenarios": [
+    {
+     "id": "checkpoint5-s1",
+     "name": "Golden baseline",
+     "priorPc290": false,
+     "priors": [
+      {
+       "id": "p1",
+       "section": "PC 211",
+       "isStrike": true,
+       "isSeriousOrViolent": true,
+       "isSuperStrike": false,
+       "juvenile": false,
+       "proceedingGroup": "SYNTH-001",
+       "allege667a": false,
+       "sb1393Dismissed": false,
+       "allege6675a": false,
+       "allege6675b": false,
+       "romeroCountIds": [],
+       "notEstablishedFor1170h": false
+      }
+     ],
+     "counts": [
+      {
+       "id": "c1",
+       "n": 1,
+       "offenseId": "pc-11",
+       "attempt": "half",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "low",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [
+        {
+         "id": "12022_5_a",
+         "catalogId": "pc-enh-12022_5_a",
+         "status": "imposed",
+         "choice": "low"
+        },
+        {
+         "id": "12022_7_a",
+         "catalogId": "pc-enh-12022_7_a",
+         "status": "imposed"
+        }
+       ],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       }
+      },
+      {
+       "id": "c2",
+       "n": 2,
+       "offenseId": "pc-3133",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       }
+      },
+      {
+       "id": "c3",
+       "n": 3,
+       "offenseId": "pc-2928",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       }
+      },
+      {
+       "id": "c4",
+       "n": 4,
+       "offenseId": "pc-2947",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       }
+      },
+      {
+       "id": "c5",
+       "n": 5,
+       "offenseId": "pc-2",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       }
+      },
+      {
+       "id": "c6",
+       "n": 6,
+       "offenseId": "pc-14",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       }
+      }
+     ],
+     "custody": {
+      "mode": "days",
+      "periods": [],
+      "days": []
+     },
+     "factors": {
+      "aggravating": [],
+      "mitigating": [],
+      "lowTerm": [],
+      "mit1385c": [],
+      "notes": ""
+     },
+     "instructions": {
+      "extra": []
+     },
+     "release": {
+      "cdcrGroup": "A1",
+      "showProjection": false
+     },
+     "updatedAt": "2026-12-23T00:00:00.000Z"
+    }
+   ],
+   "activeScenarioId": "checkpoint5-s1"
+  },
+  {
+   "id": "checkpoint5-b",
+   "last": "Roe",
+   "first": "Sam",
+   "caseNo": "SYNTH-002",
+   "status": "Open",
+   "createdAt": "2026-12-23T00:00:00.000Z",
+   "scenarios": [
+    {
+     "id": "checkpoint5-s2",
+     "name": "As charged",
+     "priorPc290": false,
+     "priors": [
+      {
+       "id": "p1",
+       "section": "PC 211",
+       "isStrike": true,
+       "isSeriousOrViolent": true,
+       "isSuperStrike": false,
+       "juvenile": false,
+       "proceedingGroup": "SYNTH-001",
+       "allege667a": true,
+       "sb1393Dismissed": false,
+       "allege6675a": false,
+       "allege6675b": false,
+       "romeroCountIds": [],
+       "notEstablishedFor1170h": false,
+       "date": "2021-05-04"
+      }
+     ],
+     "counts": [
+      {
+       "id": "c1",
+       "n": 1,
+       "offenseId": "pc-86",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "up",
+       "upperBasis": "stipulated",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [
+        {
+         "id": "12022_53_b",
+         "catalogId": "pc-enh-12022_53_b",
+         "status": "imposed"
+        }
+       ],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       },
+       "offenseDate": "2026-02-14",
+       "group654": "A"
+      },
+      {
+       "id": "c2",
+       "n": 2,
+       "offenseId": "pc-170",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "STAYED_654",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       },
+       "offenseDate": "2026-02-14",
+       "group654": "A"
+      },
+      {
+       "id": "c3",
+       "n": 3,
+       "offenseId": "pc-264",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       },
+       "offenseDate": "2026-01-20"
+      },
+      {
+       "id": "c4",
+       "n": 4,
+       "offenseId": "pc-1138",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CC",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       }
+      }
+     ],
+     "custody": {
+      "mode": "dates",
+      "periods": [
+       {
+        "from": "2026-02-15",
+        "to": "2026-02-18"
+       },
+       {
+        "from": "2026-06-01"
+       }
+      ],
+      "days": []
+     },
+     "factors": {
+      "aggravating": [
+       "CRC 4.421(a)(2)",
+       "CRC 4.421(b)(1)"
+      ],
+      "mitigating": [
+       "CRC 4.423(b)(3)",
+       "CRC 4.423(b)(6)"
+      ],
+      "lowTerm": [
+       "PC 1170(b)(6)(B)"
+      ],
+      "mit1385c": [
+       "PC 1385(c)(2)(E)"
+      ],
+      "notes": "Made-up case for checking the printed report.",
+      "proof": {
+       "CRC 4.421(a)(2)": "stipulated",
+       "CRC 4.421(b)(1)": "jury"
+      }
+     },
+     "instructions": {
+      "extra": []
+     },
+     "release": {
+      "cdcrGroup": "A1",
+      "showProjection": false
+     },
+     "updatedAt": "2026-12-23T00:00:00.000Z",
+     "dob": "2002-06-01",
+     "sentencingDate": "2027-02-01"
+    },
+    {
+     "id": "checkpoint5-s3",
+     "name": "Offer",
+     "priorPc290": false,
+     "priors": [
+      {
+       "id": "p1",
+       "section": "PC 211",
+       "isStrike": true,
+       "isSeriousOrViolent": true,
+       "isSuperStrike": false,
+       "juvenile": false,
+       "proceedingGroup": "SYNTH-001",
+       "allege667a": false,
+       "sb1393Dismissed": false,
+       "allege6675a": false,
+       "allege6675b": false,
+       "romeroCountIds": [
+        "c1",
+        "c2"
+       ],
+       "notEstablishedFor1170h": false
+      }
+     ],
+     "counts": [
+      {
+       "id": "c1",
+       "n": 1,
+       "offenseId": "pc-86",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       },
+       "offenseDate": "2026-02-14"
+      },
+      {
+       "id": "c2",
+       "n": 2,
+       "offenseId": "pc-268",
+       "attempt": "none",
+       "reduced17b": false,
+       "conditionalProved": {},
+       "choice": "mid",
+       "upperBasis": "none",
+       "lowTermFactors": false,
+       "mode": "CS",
+       "status": "convicted",
+       "prop36Exceptions": {},
+       "enhancements": [],
+       "calcrim": {
+        "added": [],
+        "removed": []
+       },
+       "offenseDate": "2026-01-20"
+      }
+     ],
+     "custody": {
+      "mode": "dates",
+      "periods": [
+       {
+        "from": "2026-02-15",
+        "to": "2026-02-18"
+       },
+       {
+        "from": "2026-06-01"
+       }
+      ],
+      "days": []
+     },
+     "factors": {
+      "aggravating": [
+       "CRC 4.421(a)(2)",
+       "CRC 4.421(b)(1)"
+      ],
+      "mitigating": [
+       "CRC 4.423(b)(3)",
+       "CRC 4.423(b)(6)"
+      ],
+      "lowTerm": [
+       "PC 1170(b)(6)(B)"
+      ],
+      "mit1385c": [
+       "PC 1385(c)(2)(E)"
+      ],
+      "notes": "Made-up case for checking the printed report.",
+      "proof": {
+       "CRC 4.421(a)(2)": "stipulated",
+       "CRC 4.421(b)(1)": "jury"
+      }
+     },
+     "instructions": {
+      "extra": []
+     },
+     "release": {
+      "cdcrGroup": "A1",
+      "showProjection": false
+     },
+     "updatedAt": "2026-12-23T00:00:00.000Z",
+     "dob": "2002-06-01",
+     "sentencingDate": "2027-02-01"
+    }
+   ],
+   "activeScenarioId": "checkpoint5-s2"
+  }
+ ]
+}

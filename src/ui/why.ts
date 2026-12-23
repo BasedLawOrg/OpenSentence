@@ -3,8 +3,8 @@ import type { CountResult, LifeTerm, Result } from '../engine/calculate';
 import { addTerms, compareTerms, fmtTerm, isZero } from '../engine/terms';
 import type { Count, Step, StepPart, Term } from '../engine/types';
 
-/** "664/PC 211" for an attempt. */
-export const chargeName = (c: Count) => { const o = offenseById.get(c.offenseId)!; return `${c.attempt === 'none' || c.attempt === 'builtin' ? '' : '664/'}${o.code} ${o.section}`; };
+/** "PC 664/211" for an attempt. */
+export const chargeName = (c: Count) => { const o = offenseById.get(c.offenseId)!; return `${o.code} ${c.attempt === 'none' || c.attempt === 'builtin' ? '' : '664/'}${o.section}`; };
 
 /** "5y 4m", without the month count. */
 export function shortTerm(t: Term): string {

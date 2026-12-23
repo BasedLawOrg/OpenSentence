@@ -1,0 +1,21 @@
+/* Reports: black on white, on screen and on paper. */
+.choices { display: grid; gap: 8px; margin-top: 16px; } dialog .choices .check { margin-top: 0; }
+.report { color-scheme: light; min-height: 100dvh; padding: 0 16px 48px; background: #ececea; color: #000; --panel: #fff; --text: #000; --soft: #000; --muted: #333; --line: #999; --edge: #666; --raised: #fff; --caution: #000; --danger: #000; }
+.report-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 -16px 24px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #ccc; } .report-bar h1 { font-size: 18px; line-height: 24px; outline: none; } .report-bar .small { margin-right: auto; }
+/* Every page is a fixed box, so the footer lands in the same place in every browser. Sizes match on screen and paper. */
+.pages { overflow-x: auto; } .paper { width: 8.5in; margin: 0 auto 24px; padding: 0.5in; background: #fff; } .page-box { display: flex; flex-direction: column; width: 7.5in; height: 9.7in; font-size: 13px; line-height: 19px; overflow: hidden; } .page-body { flex: 1; min-height: 0; overflow: hidden; } .page-body tr { background: none !important; }
+.page-body > :first-child, .page-body > section:first-child > :first-child { margin-top: 0; }
+.elements .note { margin: 0 0 4px; }
+.foot { flex: none; display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 12px; padding-top: 6px; border-top: 1px solid #000; font-size: 11px; line-height: 15px; } .foot > :last-child { margin-left: auto; }
+.report .title { margin-bottom: 4px; font-size: 20px; line-height: 26px; font-weight: 600; } .scenario-name { margin-bottom: 16px; } .report h3 { margin: 20px 0 8px; font-size: 15px; } .report h4 { margin: 14px 0 6px; font-size: 13px; } .report p + p { margin-top: 8px; } .note { margin: 8px 0; font-size: 12px; line-height: 17px; } .pre { white-space: pre-wrap; overflow-wrap: break-word; }
+.grid { margin: 12px 0; } .grid th, .grid td { height: auto; padding: 4px 6px; border: 1px solid #000 !important; vertical-align: top; } .grid th { font-size: 12px; } .incarceration { font-size: 12px; line-height: 16px; } .incarceration .enh td:nth-child(2) { padding-left: 18px; } .incarceration td:last-child { white-space: nowrap; } .picked { text-decoration: underline; text-underline-offset: 2px; }
+.kv { width: auto; min-width: min(420px, 100%); } .kv th, .kv td { height: auto; padding: 3px 0; border: 0; font-weight: 400; } .kv td { padding-left: 24px; text-align: right; } .kv .strong th, .kv .strong td { border-top: 1px solid #000; font-weight: 700; }
+.cover h1 { margin-top: 96px; font-size: 32px; line-height: 40px; font-weight: 600; } .cover .who { margin: 8px 0; font-size: 20px; line-height: 28px; } .cover .grid { margin: 32px 0; } .advisory { margin-bottom: 16px; padding: 10px 12px; border: 2px solid #000; }
+.bullets { list-style: disc; padding-left: 18px; } .bullets li + li { margin-top: 6px; } .report .flags { border-radius: 0; border-color: #000; margin-top: 12px; } .report .tag { padding: 0 4px; border: 1px solid #000; background: none; }
+
+@page { size: letter; margin: 0.5in; }
+@media print {
+  html, body { background: #fff !important; } html { scrollbar-gutter: auto; }
+  .report { min-height: 0; padding: 0; background: none; } .report-bar { display: none; } .pages { overflow: visible; }
+  .paper { width: auto; margin: 0; padding: 0; break-after: page; break-inside: avoid; } .paper:last-child { break-after: auto; }
+}

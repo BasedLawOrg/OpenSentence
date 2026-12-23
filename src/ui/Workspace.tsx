@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { calculate } from '../engine/calculate';
 import type { Case, Scenario } from '../engine/types';
 import { caseName, newScenario } from '../store/cases';
 import { activeScenario, addScenario, cloneScenario, putScenario, removeScenario } from '../store/edit';
 import { store } from '../store/store';
+import { Report } from '../print/Report';
+import { ReportDialog } from '../print/ReportDialog';
+import type { ReportOptions } from '../print/sections';
 import { Charges, Warnings } from './Charges';
 import { Custody } from './Custody';
 import { Dialog, Field } from './Dialog';
@@ -18,7 +21,7 @@ import { Tools } from './Tools';
 import { totalText } from './why';
 
 const CUSTODY = ['custody-dates', 'custody-overlap', 'custody-after', 'rate-override'], RELEASE = ['cdcr-unverified', 'life-no-release'];
-type Ask = 'new' | 'clone' | 'rename' | 'delete' | null;
+type Ask = 'report' | 'new' | 'clone' | 'rename' | 'delete' | null;
 
 export function Workspace({ c }: { c: Case }) {
   const s = activeScenario(c), result = useMemo(() => calculate(s), [s]);
@@ -29,17 +32,21 @@ export function Workspace({ c }: { c: Case }) {
   /** Every change saves and recalculates at once. A removal can be undone until the next change. */
   const edit = (next: Scenario, removed?: string) => { setUndo(removed ? { text: removed, before: s } : null); save(putScenario(c, next)); };
   const go = (next: Case) => { setUndo(null); save(next); };
+  const [report, setReport] = useState<ReportOptions | null>(null), scroll = useRef(0);
   const [view, setView] = useState<View | null>(null);
   // A warning that belongs to a lower section shows there; the rest go under the charges.
   const inSection = (codes: string[]) => result.warnings.filter(w => codes.includes(w.code));
   const general = result.warnings.filter(w => !w.countId && !CUSTODY.includes(w.code) && !RELEASE.includes(w.code));
 
-  return (
-    <main className="page wide">
+  return (<>
+    {report && <Report c={c} options={report} onClose={() => { setReport(null); requestAnimationFrame(() => scrollTo(0, scroll.current)); }} />}
+    {/* Hidden, not removed, so open sections are as you left them. */}
+    <main className="page wide" hidden={!!report}>
       <header className="top">
         <a className="back" href="#"><Icon name="left" />Cases</a>
         <h1>{caseName(c)}</h1>
         <span className="muted">{[c.caseNo, c.status].filter(Boolean).join(' · ')}</span>
+        <button className="primary report-button" onClick={() => setAsk('report')}>Create reports</button>
       </header>
       <div className="scenarios">
         <div className="tabs" role="group" aria-label="Scenarios">{c.scenarios.map(x => (
@@ -75,9 +82,10 @@ export function Workspace({ c }: { c: Case }) {
         <Dialog title="Delete this scenario?" action="Delete scenario" danger onClose={() => setAsk(null)} onSubmit={() => { go(removeScenario(c, s.id)); setAsk(null); }}>
           <p>"{s.name}" and its {s.counts.length} {s.counts.length === 1 ? 'charge' : 'charges'} will be deleted. This can't be undone.</p>
         </Dialog>)}
-      {ask && ask !== 'delete' && <NameDialog ask={ask} c={c} s={s} onClose={() => setAsk(null)} onSave={go} />}
+      {ask === 'report' && <ReportDialog c={c} onClose={() => setAsk(null)} onCreate={o => { scroll.current = scrollY; setAsk(null); setReport(o); }} />}
+      {ask && ask !== 'delete' && ask !== 'report' && <NameDialog ask={ask} c={c} s={s} onClose={() => setAsk(null)} onSave={go} />}
     </main>
-  );
+  </>);
 }
 
 function NameDialog({ ask, c, s, onClose, onSave }: { ask: 'new' | 'clone' | 'rename'; c: Case; s: Scenario; onClose: () => void; onSave: (c: Case) => void }) {
