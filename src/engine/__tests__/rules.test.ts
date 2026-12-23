@@ -62,6 +62,8 @@ describe('5.1 punishment', () => {
     expect(m(one(lifer, { attempt: 'life_offense' }).determinate)).toBe(84);
     const half = one(lifer, { attempt: 'half' });
     expect([m(half.determinate), codes(half).includes('attempt-life')]).toEqual([84, true]);
+    // Attempted murder has its own term, so the row's death-or-life choice doesn't matter.
+    for (const attempt of ['murder_unpremeditated', 'murder_premeditated'] as const) expect(codes(one(ROW.murder, { attempt }))).not.toContain('pick-option');
     expect(codes(one(ROW.robbery2, { attempt: 'half' }))).not.toContain('attempt-mode');
     expect(codes(one(ROW.robbery2, { attempt: 'murder_unpremeditated' }))).toContain('attempt-mode');
   });

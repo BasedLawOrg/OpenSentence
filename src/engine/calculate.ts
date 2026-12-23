@@ -7,7 +7,7 @@ import { deriveFlags, type Flag } from './flags';
 import { cdcrProjection, computeRelease, type CdcrProjection, type Release } from './release';
 import { effectiveStrikes, superStrikeOnlyDismissed, thirdStrikeReason } from './strikes';
 import { addTerms, compareTerms, fmtTerm, isMurder, isZero, resolvePunishment, scaleTerm, term, upperAllowed, UPPER_CITE, ZERO, type Resolved } from './terms';
-import type { Count, EnhancementOnCount, Log, Prior, Scenario, Step, Term, Warning } from './types';
+import type { Count, EnhancementOnCount, Log, Prior, Scenario, Step, StepPart, Term, Warning } from './types';
 
 export type Role = 'principal' | 'subordinate' | 'full_term' | 'concurrent' | 'stayed' | 'indeterminate' | 'misdemeanor' | 'unresolved' | 'not_convicted';
 /** min is null for life without parole and death. */
@@ -51,12 +51,18 @@ const isFirearm = (d: EnhancementDef) => is53(d) || ['pc-enh-12022_a_1', 'pc-enh
 /** The statutes PC 12022.53(f) names, whether or not the weapon was a firearm. */
 const barredBy53 = (d: EnhancementDef) => !is53(d) && d.stacking === 'weapon';
 const citeOf = (d: EnhancementDef) => { const o = offenseById.get(d.id)!; return `${o.code} ${o.section}`; };
+/** What a PC 12022.53 finding may be stepped down to: a lesser 12022.53 subdivision (Tirado) or another firearm enhancement (McDavid). */
+export function stepDowns(d: EnhancementDef): string[] {
+  if (!is53(d)) return [];
+  const own = ['b', 'c', 'd'].map(x => `pc-enh-12022_53_${x}`), i = own.indexOf(d.id);
+  return [...(i > 0 ? own.slice(0, i).reverse() : []), 'pc-enh-12022_5_a', 'pc-enh-12022_5_b', 'pc-enh-12022_a_2', 'pc-enh-12022_a_1'];
+}
 const BANNER = 'The court must give great weight to proven mitigating circumstances (People v. Walker (2024) 16 Cal.5th 1024); this is not a rebuttable presumption. Prior strikes are governed by Romero / PC 1385(a), not 1385(c).';
 
 export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   const today = opts.today ?? DateMath.today();
   const log: Log = { steps: [], warnings: [] };
-  const step = (label: string, value: string, cite: string, countId?: string) => log.steps.push({ label, value, cite, countId });
+  const step = (label: string, value: string, cite: string, countId?: string, part?: StepPart) => log.steps.push({ label, value, cite, countId, part });
   const warn = (code: string, text: string, cite?: string, countId?: string, level: Warning['level'] = 'warn') => log.warnings.push({ code, level, text, cite, countId });
 
   const life: LifeTerm[] = [];
@@ -215,7 +221,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
       if (is53(orig) && isFirearm(lesser)) cite += is53(lesser) ? '; People v. Tirado (2022) 12 Cal.5th 688' : '; People v. McDavid (2024) 15 Cal.5th 1015';
       else w('step-down', `Stepping ${citeOf(orig)} down to ${citeOf(lesser)} is an attorney-supplied what-if. Tirado and McDavid cover only 12022.53 firearm enhancements.`);
     }
-    const done = (t: Term, note = '') => { step(`Enhancement ${citeOf(d)}${note}`, fmtTerm(t), cite, c.id); return { term: t, cite }; };
+    const done = (t: Term, note = '') => { step(`Enhancement ${citeOf(d)}${note}`, fmtTerm(t), cite, c.id, 'enhancement'); return { term: t, cite }; };
     const t = d.term;
     switch (t.kind) {
       case 'fixed': return done(term(t.months));
@@ -230,11 +236,11 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
       case 'tiers': {
         const tier = t.tiers[e.tier ?? -1];
         if (!tier) { w('pick-tier', `Pick a term for ${citeOf(d)}. It adds nothing until you do.`, cite); return { term: ZERO, cite }; }
-        if (tier.minYears) { step(`Enhancement ${citeOf(d)}`, `${tier.minYears} years to life`, cite, c.id); return { term: ZERO, life: term(tier.minYears * 12), cite }; }
+        if (tier.minYears) { step(`Enhancement ${citeOf(d)}`, `${tier.minYears} years to life`, cite, c.id, 'enhancement'); return { term: ZERO, life: term(tier.minYears * 12), cite }; }
         return done(term(tier.months!), `, ${tier.label}`);
       }
       case 'fixedIndeterminate':
-        step(`Enhancement ${citeOf(d)}`, `${t.minYears} years to life`, cite, c.id);
+        step(`Enhancement ${citeOf(d)}`, `${t.minYears} years to life`, cite, c.id, 'enhancement');
         return { term: ZERO, life: term(t.minYears * 12), cite };
       case 'perVictim': {
         const n = Math.max(0, Math.min(e.victims ?? 1, t.max));
@@ -303,19 +309,19 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   if (principal) {
     principal.role = 'principal';
     principal.contributes = full(principal);
-    step(`Count ${principal.n} is the principal term`, fmtTerm(principal.contributes), 'PC 1170.1(a)', principal.id);
+    step(`Count ${principal.n} is the principal term`, fmtTerm(principal.contributes), 'PC 1170.1(a)', principal.id, 'principal');
   }
   for (const r of counts) {
     if (r.role === 'subordinate' && r.resolved.kind === 'determinate') {
       const { base, enh } = third(r);
       r.contributes = addTerms(base, enh);
       subordinates = addTerms(subordinates, r.contributes);
-      step(`Count ${r.n}: one-third of the middle term${r.strikes ? ', doubled' : ''}`, fmtTerm(base), r.strikes ? 'PC 1170.1(a); PC 667(e)(1)' : 'PC 1170.1(a)', r.id);
-      if (!isZero(enh)) step(`Count ${r.n}: one-third of the enhancements`, fmtTerm(enh), 'PC 1170.1(a)', r.id);
+      step(`Count ${r.n}: one-third of the middle term${r.strikes ? ', doubled' : ''}`, fmtTerm(base), r.strikes ? 'PC 1170.1(a); PC 667(e)(1)' : 'PC 1170.1(a)', r.id, 'subordinate');
+      if (!isZero(enh)) step(`Count ${r.n}: one-third of the enhancements`, fmtTerm(enh), 'PC 1170.1(a)', r.id, 'subordinate');
     } else if (r.role === 'full_term') {
       r.contributes = full(r);
       fullTerm = addTerms(fullTerm, r.contributes);
-      step(`Count ${r.n}: full consecutive term`, fmtTerm(r.contributes), `PC ${src.get(r.id)!.fullTermReason ?? '1170.1(h)'}`, r.id);
+      step(`Count ${r.n}: full consecutive term`, fmtTerm(r.contributes), `PC ${src.get(r.id)!.fullTermReason ?? '1170.1(h)'}`, r.id, 'full_term');
     }
   }
 
@@ -335,7 +341,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     if (seriousOther) {
       const t = term(60 * groups.length);
       status = addTerms(status, t);
-      step(`Prior serious felony, ${groups.length} × 5 years, once for the determinate term`, fmtTerm(t), 'PC 667(a)(1); People v. Sasser (2015) 61 Cal.4th 1');
+      step(`Prior serious felony, ${groups.length} × 5 years, once for the determinate term`, fmtTerm(t), 'PC 667(a)(1); People v. Sasser (2015) 61 Cal.4th 1', undefined, 'status');
     } else if (!live.some(r => r.classification.serious.length)) warn('667a-no-serious', 'PC 667(a) is alleged, but no current count is a serious felony, so nothing was added.', 'PC 667(a)(1)', undefined, 'info');
   }
   for (const r of counts) {
@@ -344,7 +350,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     if (r.thirdStrike && groups.length && r.classification.serious.length) {
       const five = term(60 * groups.length);
       t = addTerms(t, five);
-      step(`Count ${r.n}: prior serious felony on this third-strike count, ${groups.length} × 5 years`, fmtTerm(five), 'PC 667(a)(1); People v. Williams (2004) 34 Cal.4th 397', r.id);
+      step(`Count ${r.n}: prior serious felony on this third-strike count, ${groups.length} × 5 years`, fmtTerm(five), 'PC 667(a)(1); People v. Williams (2004) 34 Cal.4th 397', r.id, 'on_life');
     }
     r.enhancements = t;
     if (isZero(t)) continue;
@@ -354,19 +360,19 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     }
     r.contributes = t;
     onLifeCounts = addTerms(onLifeCounts, t);
-    step(`Count ${r.n}: determinate enhancements on a life term, in full`, fmtTerm(t), 'People v. Felix (2000) 22 Cal.4th 651, 656', r.id);
+    step(`Count ${r.n}: determinate enhancements on a life term, in full`, fmtTerm(t), 'People v. Felix (2000) 22 Cal.4th 651, 656', r.id, 'on_life');
   }
   // Jones: when PC 667(a) is imposed on a prior, that prior carries no PC 667.5 term.
   const imposed667a = live.some(r => r.classification.serious.length);
   const covered = (p: Prior) => imposed667a && p.allege667a && !p.juvenile && !p.sb1393Dismissed && p.isSeriousOrViolent;
   for (const p of s.priors) if (covered(p) && (p.allege6675a || p.allege6675b))
-    step(`${p.section}: no PC 667.5 term, because PC 667(a) is imposed on the same prior`, '0', 'PC 667(a)(2); People v. Jones (1993) 5 Cal.4th 1142, 1150');
+    step(`${p.section}: no PC 667.5 term, because PC 667(a) is imposed on the same prior`, '0', 'PC 667(a)(2); People v. Jones (1993) 5 Cal.4th 1142, 1150', undefined, 'status');
   const terms6675 = s.priors.filter(p => p.allege6675a && !covered(p)).length, sexual6675 = s.priors.filter(p => p.allege6675b && !covered(p)).length;
   if (terms6675) {
-    if (live.some(r => r.classification.violent.length)) { const t = term(36 * terms6675); status = addTerms(status, t); step(`Prior violent-felony prison terms, ${terms6675} × 3 years`, fmtTerm(t), 'PC 667.5(a)'); }
+    if (live.some(r => r.classification.violent.length)) { const t = term(36 * terms6675); status = addTerms(status, t); step(`Prior violent-felony prison terms, ${terms6675} × 3 years`, fmtTerm(t), 'PC 667.5(a)', undefined, 'status'); }
     else warn('6675a-no-violent', 'PC 667.5(a) is alleged, but no current count is a violent felony, so nothing was added.', 'PC 667.5(a)', undefined, 'info');
   }
-  if (sexual6675 && live.length) { const t = term(12 * sexual6675); status = addTerms(status, t); step(`Prior terms for a sexually violent offense, ${sexual6675} × 1 year`, fmtTerm(t), 'PC 667.5(b)'); }
+  if (sexual6675 && live.length) { const t = term(12 * sexual6675); status = addTerms(status, t); step(`Prior terms for a sexually violent offense, ${sexual6675} × 1 year`, fmtTerm(t), 'PC 667.5(b)', undefined, 'status'); }
   // Other status enhancements sit on a count but are added once, in full.
   const seen = new Set<string>();
   for (const r of live) for (const e of src.get(r.id)!.enhancements) {
@@ -375,7 +381,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     seen.add(d.id);
     const v = enhancementTerm(e, src.get(r.id)!);
     status = addTerms(status, v.term);
-    step(`Status enhancement ${citeOf(d)}, added once`, fmtTerm(v.term), v.cite);
+    step(`Status enhancement ${citeOf(d)}, added once`, fmtTerm(v.term), v.cite, undefined, 'status');
   }
 
   const aggregate = addTerms(principal?.contributes ?? ZERO, subordinates, fullTerm, onLifeCounts, status);
@@ -392,8 +398,8 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     determinate = addTerms(full(cc), status);
     if (principal || !isZero(fullTerm)) warn('concurrent-longer', `Count ${cc.n} is concurrent but longer than the consecutive terms, so it controls.`, 'PC 669', cc.id);
   }
-  if (counts.some(r => r.felony && r.role !== 'not_convicted')) step('Determinate total', fmtTerm(determinate), 'PC 1170.1(a); PC 669');
-  if (life.length && !isZero(determinate)) step('Order of service', 'The determinate term is served first', 'PC 669');
+  if (counts.some(r => r.felony && r.role !== 'not_convicted')) step('Determinate total', fmtTerm(determinate), 'PC 1170.1(a); PC 669', undefined, 'total');
+  if (life.length && !isZero(determinate)) step('Order of service', 'The determinate term is served first', 'PC 669', undefined, 'total');
 
   // ---- 654 groups (AB 518).
   const by654 = new Map<string, CountResult[]>();
@@ -411,7 +417,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     if (src.get(r.id)!.mode === 'CC') warn('misdemeanor-cc', `Count ${r.n}'s ${days} days run at the same time and add nothing to the total.`, 'PC 669', r.id, 'info');
     else misdemeanorDays += days;
   }
-  if (misd.length) step('Misdemeanor days', `${misdemeanorDays} days`, 'PC 669');
+  if (misd.length) step('Misdemeanor days', `${misdemeanorDays} days`, 'PC 669', undefined, 'misdemeanor');
 
   // ---- Classification of the whole case. Stayed counts still count.
   const convicted = counts.filter(r => r.role !== 'not_convicted'), felonies = convicted.filter(r => r.felony);
@@ -419,7 +425,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   const murder = felonies.some(r => isMurder(r.row) && !isAttempt(src.get(r.id)!));
 
   const confinement = confine();
-  for (const r of confinement.reasons) step('Place of confinement', r.text, r.cite);
+  for (const r of confinement.reasons) step('Place of confinement', r.text, r.cite, undefined, 'confinement');
   function confine(): Result['confinement'] {
     if (!convicted.length) return { place: 'none', reasons: [] };
     if (!felonies.length) return { place: 'county_jail_misdemeanor', reasons: [{ text: 'Misdemeanors only', cite: 'PC 19.2' }] };
@@ -460,11 +466,11 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     if (s.mandatorySupervision && confinement.place === 'county_jail_1170h') {
       const ms = compareTerms(s.mandatorySupervision, determinate) > 0 ? determinate : s.mandatorySupervision;
       custody = fromDiff(determinate, ms);
-      step('Split sentence', `${fmtTerm(custody)} in custody, ${fmtTerm(ms)} on mandatory supervision`, 'PC 1170(h)(5)');
+      step('Split sentence', `${fmtTerm(custody)} in custody, ${fmtTerm(ms)} on mandatory supervision`, 'PC 1170(h)(5)', undefined, 'release');
     }
     if (!isZero(custody) || misdemeanorDays) {
       release = computeRelease(custody, misdemeanorDays, credits.total, credits.tier, start);
-      step('Release estimate', DateMath.iso(release.date), `${credits.cite}; estimate only`);
+      step('Release estimate', DateMath.iso(release.date), `${credits.cite}; estimate only`, undefined, 'release');
     }
   } else if (confinement.place === 'state_prison' && !life.length && !isZero(determinate)) {
     cdcr = cdcrProjection(determinate, credits.total, violent.length > 0, s.release.cdcrGroup, start, log);

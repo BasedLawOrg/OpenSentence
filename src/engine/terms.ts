@@ -17,7 +17,8 @@ export function fmtTerm(t: Term): string {
   if (isZero(t)) return '0';
   const y = Math.floor(t.months / 12), m = t.months % 12;
   const long = [y && `${y}y`, m && `${m}m`, t.days && `${t.days}d`].filter(Boolean).join(' ');
-  return t.months ? `${t.months}m${t.days ? ` ${t.days}d` : ''} (${long})` : long;
+  if (t.months < 12) return long;
+  return `${t.months}m${t.days ? ` ${t.days}d` : ''} (${long})`;
 }
 
 // ---- Upper-term lock (PC 1170(b)(1)-(3), 1170.1(d)(2)).
@@ -35,6 +36,9 @@ export const isAssault = (o: Offense) => o.code === 'PC' && ['220', '240', '241'
 export const isMurder = (o: Offense) => o.code === 'PC' && o.base === '187';
 export const misdemeanorRows = (o: Offense) => OFFENSES.filter(x => x.severity === 'M' && x.code === o.code && x.section === o.section);
 export const defaultAttempt = (o: Offense) => (/^ATT/.test(o.desc) ? 'builtin' : 'none') as Count['attempt'];
+
+/** Attempts whose term comes from PC 664, not from the row's punishment. */
+export const OWN_ATTEMPT_TERM: Count['attempt'][] = ['murder_unpremeditated', 'murder_premeditated', 'life_offense'];
 
 export type Resolved =
   | { kind: 'determinate'; chosen: Term; middle: Term; choice: TermChoice | null; cite: string }
@@ -90,7 +94,8 @@ export function resolvePunishment(c: Count, s: Scenario, log: Log): { row: Offen
 
   if (p.kind === 'options') {
     const opt = p.options[c.optionIndex ?? 0];
-    if (c.optionIndex === undefined || !opt) warn('pick-option', `${own} has more than one punishment. "${p.options[0].label}" is used until you pick.`, own);
+    // An attempt with its own term under PC 664 doesn't depend on which punishment is picked.
+    if ((c.optionIndex === undefined || !opt) && !OWN_ATTEMPT_TERM.includes(c.attempt)) warn('pick-option', `${own} has more than one punishment. "${p.options[0].label}" is used until you pick.`, own);
     p = (opt ?? p.options[0]).p;
   }
 

@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { caseName } from '../store/cases';
 import { atRisk, useStore } from '../store/store';
 import { CaseList } from './CaseList';
+import { Workspace } from './Workspace';
 import './styles.css';
 
 const onHash = (f: () => void) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); };
@@ -25,13 +25,7 @@ export function App() {
         <div className="page" style={{ paddingBottom: 0 }}><div className="banner" role="alert">
           <strong>{s.persistent ? 'A change could not be saved' : 'Storage unavailable'} — export before closing.</strong>
         </div></div>)}
-      {current ? (
-        <main className="page">
-          <div className="bar"><button onClick={() => { location.hash = ''; }}>‹ Cases</button><h1>{caseName(current)}</h1></div>
-          <p className="muted">{[current.caseNo, current.status].filter(Boolean).join(' · ')}</p>
-          <p>The charges workspace comes in Phase 3.</p>
-        </main>
-      ) : <CaseList cases={s.cases} persistent={s.persistent} />}
+      {current ? <Workspace key={current.id} c={current} /> : <CaseList cases={s.cases} persistent={s.persistent} />}
     </>
   );
 }

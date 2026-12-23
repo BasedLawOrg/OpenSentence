@@ -62,8 +62,8 @@ export function presentenceCredit(s: Scenario, k: { murder: boolean; violent: bo
   else if (s.custody.preOct2011) [v, rule, cite] = [0.33, 'Custody before Oct. 1, 2011', 'Former PC 4019'];
   else [v, rule, cite] = [0.5, 'Standard rate', 'PC 4019(f)'];
   const tier = tierFor(v), conduct = tier.credit(actual);
-  log.steps.push({ label: 'Actual custody', value: `${actual} days`, cite: 'PC 2900.5; People v. Culp (2002) 100 Cal.App.4th 1278' },
-    { label: `Conduct credit: ${rule}`, value: `${conduct} days (${tier.label})`, cite },
-    { label: 'Presentence credit', value: `${actual + conduct} days`, cite: 'PC 2900.5' });
+  log.steps.push({ label: 'Actual custody', value: `${actual} days`, cite: 'PC 2900.5; People v. Culp (2002) 100 Cal.App.4th 1278', part: 'credits' },
+    { label: `Conduct credit: ${rule}`, value: `${conduct} days (${tier.label})`, cite, part: 'credits' },
+    { label: 'Presentence credit', value: `${actual + conduct} days`, cite: 'PC 2900.5', part: 'credits' });
   return { actual, conduct, total: actual + conduct, tier, rule, cite };
 }

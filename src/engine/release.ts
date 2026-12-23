@@ -26,6 +26,6 @@ export function cdcrProjection(t: Term, presentence: number, violent: boolean, g
   const g = CDCR_CREDITS.groups[group], [num, den] = violent ? g.violent : g.nonviolent;
   const least = Math.ceil((rest * (den - num)) / den);
   if (!CDCR_CREDITS.verified) log.warnings.push({ code: 'cdcr-unverified', level: 'warn', text: 'The CDCR rates have not been checked against the current regulation yet.', cite: CDCR_CREDITS.cite });
-  log.steps.push({ label: 'CDCR projection (advisory)', value: `${least} to ${rest} days after sentencing`, cite: CDCR_CREDITS.cite });
+  log.steps.push({ label: 'CDCR projection (advisory)', value: `${least} to ${rest} days after sentencing`, cite: CDCR_CREDITS.cite, part: 'release' });
   return { latest: DateMath.addDays(start, rest), earliest: DateMath.addDays(start, least), group: g.label, cite: CDCR_CREDITS.cite, verified: CDCR_CREDITS.verified };
 }

@@ -111,7 +111,9 @@ export interface Case {
 }
 
 /** One audit line. Every number shown comes from one of these. */
-export interface Step { label: string; value: string; cite: string; countId?: string }
+export interface Step { label: string; value: string; cite: string; countId?: string; part?: StepPart }
+/** Which summary line a step explains. A count step with no part explains that count's own base term. */
+export type StepPart = 'enhancement' | 'principal' | 'subordinate' | 'full_term' | 'on_life' | 'status' | 'total' | 'misdemeanor' | 'confinement' | 'credits' | 'release';
 /** 'block' means the item was left out of the math. 'warn' and 'info' never change a number. */
 export interface Warning { code: string; level: 'info' | 'warn' | 'block'; text: string; cite?: string; countId?: string }
 export interface Log { steps: Step[]; warnings: Warning[] }
