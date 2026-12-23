@@ -1,14 +1,14 @@
 /* Neutral greys, one bottle-green accent. Spacing is on a 4px grid. */
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#f8f8f7, #141415); --panel: light-dark(#fff, #1a1a1c); --raised: light-dark(#f1f1f0, #26262a); --hover: light-dark(#eaeae8, #2e2e33);
-  --text: light-dark(#191a1a, #ededed); --soft: light-dark(#4b4d4d, #b4b4b9); --muted: light-dark(#666868, #96969d);
-  --line: light-dark(rgb(25 26 26 / .11), rgb(237 237 237 / .11)); --edge: light-dark(rgb(25 26 26 / .22), rgb(237 237 237 / .2));
-  --accent: light-dark(#1c5f4b, #83cdb2); --on-accent: light-dark(#fff, #0e1f19);
-  --rule: light-dark(#dba8a0, #6e443f);
-  --danger: light-dark(#b3261e, #f0938b); --caution: light-dark(#8f5a00, #dba64a); --caution-bg: light-dark(#fdf6e6, #28231a);
-  --part-1: var(--accent); --part-2: light-dark(#5fa28c, #4c8f78); --part-3: light-dark(#8b8f8e, #8d9191); --part-4: light-dark(#565a59, #c2c5c5); --part-5: light-dark(#c79a45, #c79a45); --part-6: light-dark(#a9674f, #c98a72);
-  --shadow: light-dark(0 8px 24px rgb(0 0 0 / .1), 0 8px 24px rgb(0 0 0 / .5));
+  color-scheme: only light;
+  --bg: #f8f8f7; --panel: #fff; --raised: #f1f1f0; --hover: #eaeae8;
+  --text: #191a1a; --soft: #4b4d4d; --muted: #666868;
+  --line: rgb(25 26 26 / .11); --edge: rgb(25 26 26 / .22);
+  --accent: #1c5f4b; --on-accent: #fff;
+  --rule: #dba8a0;
+  --danger: #b3261e; --caution: #8f5a00; --caution-bg: #fdf6e6;
+  --part-1: var(--accent); --part-2: #5fa28c; --part-3: #8b8f8e; --part-4: #565a59; --part-5: #c79a45; --part-6: #a9674f;
+  --shadow: 0 8px 24px rgb(0 0 0 / .1);
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
 * { box-sizing: border-box; }
