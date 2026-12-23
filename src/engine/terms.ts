@@ -1,3 +1,4 @@
+import { BARE_PRIOR } from '../data/factors';
 import { DateMath } from './dates';
 import { offenseById, OFFENSES, type Offense } from '../data/openpc';
 import { parsePunishment } from '../data/punishment';
@@ -23,11 +24,10 @@ export function fmtTerm(t: Term): string {
 
 // ---- Upper-term lock (PC 1170(b)(1)-(3), 1170.1(d)(2)).
 /** A certified record proves only the bare fact of a prior conviction. No listed CRC 4.421(b) factor is
- *  that; it has to be entered under 4.421(c). */
-const BARE_PRIOR_FACT = 'CRC 4.421(c)';
+ *  that; it has its own entry, BARE_PRIOR. */
 export function upperAllowed(basis: ProofBasis | undefined, s: Pick<Scenario, 'factors'>): boolean {
   if (basis === 'stipulated' || basis === 'jury' || basis === 'court_after_waiver') return true;
-  return basis === 'certified_record_fact_of_conviction' && s.factors.aggravating.includes(BARE_PRIOR_FACT);
+  return basis === 'certified_record_fact_of_conviction' && s.factors.aggravating.includes(BARE_PRIOR);
 }
 export const UPPER_CITE = 'PC 1170(b)(1)-(3); People v. Wiley (2025) 17 Cal.5th 1069';
 

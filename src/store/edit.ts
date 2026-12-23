@@ -1,8 +1,9 @@
 import type { EnhancementDef } from '../data/enhancements';
 import type { Offense } from '../data/openpc';
 import { parsePunishment } from '../data/punishment';
+import { instructionsForCount } from '../engine/instructions';
 import { defaultAttempt, isMurder } from '../engine/terms';
-import type { Case, Count, EnhancementOnCount, Prior, Punishment, Scenario } from '../engine/types';
+import type { Case, Count, EnhancementOnCount, Prior, ProofBasis, Punishment, Scenario } from '../engine/types';
 import { newId } from './cases';
 
 // Pure edits: each returns a new scenario or case.
@@ -73,6 +74,29 @@ export function setRomero(s: Scenario, priorId: string, countIds: string[], on: 
 /** AB 518: the attorney picks the count to execute; the rest of the group is stayed. */
 export const execute654 = (s: Scenario, group: string, countId: string): Scenario => ({ ...s, counts: s.counts.map(c =>
   (c.group654 !== group ? c : c.id !== countId ? { ...c, mode: 'STAYED_654' as const } : c.mode === 'STAYED_654' ? { ...c, mode: 'CS' as const } : c)) });
+
+// ---- Factors.
+export type FactorList = 'aggravating' | 'mitigating' | 'lowTerm' | 'mit1385c';
+/** Unticking an aggravating factor also drops how it was proved. */
+export function toggleFactor(s: Scenario, list: FactorList, id: string, on: boolean): Scenario {
+  const proof = { ...s.factors.proof };
+  if (!on && list === 'aggravating') delete proof[id];
+  return { ...s, factors: { ...s.factors, proof, [list]: on ? [...new Set([...s.factors[list], id])] : s.factors[list].filter(x => x !== id) } };
+}
+export const setFactorProof = (s: Scenario, id: string, basis: ProofBasis): Scenario => ({ ...s, factors: { ...s.factors, proof: { ...s.factors.proof, [id]: basis } } });
+
+// ---- Jury instructions. A null count means the whole case.
+const suggested = (c: Count, num: string) => instructionsForCount({ ...c, calcrim: { added: [], removed: [] } }).includes(num);
+export function addInstruction(s: Scenario, countId: string | null, num: string): Scenario {
+  if (!countId) return { ...s, instructions: { extra: [...new Set([...s.instructions.extra, num])] } };
+  return { ...s, counts: s.counts.map(c => (c.id !== countId ? c
+    : { ...c, calcrim: { removed: c.calcrim.removed.filter(n => n !== num), added: suggested(c, num) ? c.calcrim.added : [...new Set([...c.calcrim.added, num])] } })) };
+}
+export function removeInstruction(s: Scenario, countId: string | null, num: string): Scenario {
+  if (!countId) return { ...s, instructions: { extra: s.instructions.extra.filter(n => n !== num) } };
+  return { ...s, counts: s.counts.map(c => (c.id !== countId ? c
+    : { ...c, calcrim: { added: c.calcrim.added.filter(n => n !== num), removed: suggested(c, num) ? [...new Set([...c.calcrim.removed, num])] : c.calcrim.removed } })) };
+}
 
 // ---- Scenarios.
 const stamp = (s: Scenario): Scenario => ({ ...s, updatedAt: new Date().toISOString() });

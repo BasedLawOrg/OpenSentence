@@ -16,6 +16,33 @@ export const instructionByNum = new Map(INSTRUCTIONS.map(i => [i.num, i]));
 /** What the People must prove: the instruction's first "must prove" list. */
 export const elementsOf = (i: Instruction): Element[] => i.elementLists.find(l => l.kind === 'elements')?.items ?? [];
 
+/** Every "must prove" list, for instructions with alternative theories. */
+export const elementListsOf = (i: Instruction): ElementList[] => i.elementLists.filter(l => l.kind === 'elements');
+/** The credit line required by plan section 2.5. */
+export const CALCRIM_CREDIT = 'Judicial Council of California Criminal Jury Instructions (2026 ed., Oct. 2026 supp.)';
+
+/** `snippet` is set when only the instruction's text matched. */
+export interface InstructionHit { i: Instruction; snippet?: string }
+let haystack: { i: Instruction; title: string; text: string }[] | undefined;
+/** By number, then title, then text. Every word must match. */
+export function searchInstructions(q: string, limit = 40): InstructionHit[] {
+  const words = q.toLowerCase().replace(/calcrim|\bno\.|§/g, ' ').split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  haystack ??= INSTRUCTIONS.map(i => ({ i, title: `${i.num} ${i.title}`.toLowerCase(), text: i.text.replace(/\s+/g, ' ') }));
+  const byNum: InstructionHit[] = [], byTitle: InstructionHit[] = [], byText: InstructionHit[] = [];
+  for (const h of haystack) {
+    if (words.length === 1 && h.i.num.toLowerCase().startsWith(words[0])) byNum.push({ i: h.i });
+    else if (words.every(w => h.title.includes(w))) byTitle.push({ i: h.i });
+    else if (byText.length < limit) {
+      const low = h.text.toLowerCase();
+      if (!words.every(w => low.includes(w) || h.title.includes(w))) continue;
+      const phrase = low.indexOf(words.join(' ')), at = Math.max(0, (phrase >= 0 ? phrase : Math.max(0, low.indexOf(words.find(w => low.includes(w))!))) - 40);
+      byText.push({ i: h.i, snippet: `${at ? '…' : ''}${h.text.slice(at, at + 120).trim()}…` });
+    }
+  }
+  return [...byNum, ...byTitle, ...byText].slice(0, limit);
+}
+
 // Only instructions that define an offense: not evidence, general homicide, special circumstances,
 // enhancements, defenses or closing instructions.
 const definesOffense = (i: Instruction) => {

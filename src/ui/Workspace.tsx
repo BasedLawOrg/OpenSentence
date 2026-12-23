@@ -5,12 +5,19 @@ import { caseName, newScenario } from '../store/cases';
 import { activeScenario, addScenario, cloneScenario, putScenario, removeScenario } from '../store/edit';
 import { store } from '../store/store';
 import { Charges, Warnings } from './Charges';
+import { Custody } from './Custody';
 import { Dialog, Field } from './Dialog';
+import { Factors } from './Factors';
+import { Flags } from './Flags';
 import { Icon } from './icons';
+import { JuryInstructions } from './JuryInstructions';
+import { Reader, type View } from './Reader';
+import { ReleaseDate } from './Release';
 import { Summary } from './Summary';
 import { Tools } from './Tools';
 import { totalText } from './why';
 
+const CUSTODY = ['custody-dates', 'custody-overlap', 'custody-open', 'custody-after', 'rate-override'], RELEASE = ['cdcr-unverified', 'life-no-release'];
 type Ask = 'new' | 'clone' | 'rename' | 'delete' | null;
 
 export function Workspace({ c }: { c: Case }) {
@@ -22,8 +29,10 @@ export function Workspace({ c }: { c: Case }) {
   /** Every change saves and recalculates at once. A removal can be undone until the next change. */
   const edit = (next: Scenario, removed?: string) => { setUndo(removed ? { text: removed, before: s } : null); save(putScenario(c, next)); };
   const go = (next: Case) => { setUndo(null); save(next); };
-  // The CDCR projection arrives with the release section in Phase 4.
-  const general = result.warnings.filter(w => !w.countId && w.code !== 'cdcr-unverified');
+  const [view, setView] = useState<View | null>(null);
+  // A warning that belongs to a lower section shows there; the rest go under the charges.
+  const inSection = (codes: string[]) => result.warnings.filter(w => codes.includes(w.code));
+  const general = result.warnings.filter(w => !w.countId && !CUSTODY.includes(w.code) && !RELEASE.includes(w.code));
 
   return (
     <main className="page wide">
@@ -45,17 +54,23 @@ export function Workspace({ c }: { c: Case }) {
       <div className="workspace">
         {/* Keyed so open panels don't carry over to another scenario. */}
         <div key={s.id} className="sheet">
-          <p className="undo" role="status">{undo && <>{undo.text} <button className="link" onClick={() => edit(undo.before)}>Undo</button></>}</p>
-          <details open className="section"><summary><h2>Charges</h2><Icon name="down" /></summary><Charges s={s} result={result} edit={edit} /></details>
+          <p className="undo" role="status">{undo && <>{undo.text} <button className="link" onClick={() => edit(undo.before)}>Undo</button><button className="link" onClick={() => setUndo(null)}>Dismiss</button></>}</p>
+          <details open className="section"><summary><h2>Charges</h2><Icon name="down" /></summary><Charges s={s} result={result} edit={edit} show={setView} /></details>
           {(general.length > 0 || result.banner1385) && (
             <div className="banner">
               {general.length > 0 && <Warnings list={general} />}
               {result.banner1385 && <p><b>PC 1385(c):</b> {result.banner1385}</p>}
             </div>)}
           <details open className="section"><summary><h2>Tools &amp; Settings</h2><Icon name="down" /></summary><Tools s={s} result={result} edit={edit} /></details>
+          <details open className="section"><summary><h2>Aggravation &amp; Mitigation</h2><Icon name="down" /></summary><Factors s={s} result={result} edit={edit} show={setView} /></details>
+          <details open className="section"><summary><h2>Custody Credits</h2><Icon name="down" /></summary><Custody s={s} result={result} warnings={inSection(CUSTODY)} edit={edit} /></details>
+          <details open className="section"><summary><h2>Release Date</h2><Icon name="down" /></summary><ReleaseDate s={s} result={result} warnings={inSection(RELEASE)} edit={edit} /></details>
+          <details open className="section"><summary><h2>Flags</h2><Icon name="down" /></summary><Flags result={result} /></details>
+          <details open className="section"><summary><h2>Jury Instructions</h2><Icon name="down" /></summary><JuryInstructions s={s} edit={edit} show={setView} /></details>
         </div>
         <Summary result={result} />
       </div>
+      {view && <Reader view={view} s={s} edit={edit} show={setView} onClose={() => setView(null)} />}
       {ask === 'delete' && (
         <Dialog title="Delete this scenario?" action="Delete scenario" danger onClose={() => setAsk(null)} onSubmit={() => { go(removeScenario(c, s.id)); setAsk(null); }}>
           <p>"{s.name}" and its {s.counts.length} {s.counts.length === 1 ? 'charge' : 'charges'} will be deleted. This can't be undone.</p>

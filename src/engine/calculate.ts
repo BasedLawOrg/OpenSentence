@@ -4,7 +4,7 @@ import { classify, defOf, isAttempt, isBlocked, type Classification } from './cl
 import { presentenceCredit, type PresentenceCredit } from './credits';
 import { DateMath } from './dates';
 import { deriveFlags, type Flag } from './flags';
-import { cdcrProjection, computeRelease, type CdcrProjection, type Release } from './release';
+import { cdcrProjection, computeRelease, termSteps, type CdcrProjection, type Release } from './release';
 import { effectiveStrikes, superStrikeOnlyDismissed, thirdStrikeReason } from './strikes';
 import { addTerms, compareTerms, fmtTerm, isMurder, isZero, resolvePunishment, scaleTerm, term, upperAllowed, UPPER_CITE, ZERO, type Resolved } from './terms';
 import type { Count, EnhancementOnCount, Log, Prior, Scenario, Step, StepPart, Term, Warning } from './types';
@@ -470,7 +470,8 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     }
     if (!isZero(custody) || misdemeanorDays) {
       release = computeRelease(custody, misdemeanorDays, credits.total, credits.tier, start);
-      step('Release estimate', DateMath.iso(release.date), `${credits.cite}; estimate only`, undefined, 'release');
+      termSteps(log, start, release.termDays, credits.total, release.rest);
+      step(`Release estimate: ${release.serve} days to serve, ${release.conduct} days of conduct credit`, DateMath.iso(release.date), `${credits.cite}; estimate only`, undefined, 'release');
     }
   } else if (confinement.place === 'state_prison' && !life.length && !isZero(determinate)) {
     cdcr = cdcrProjection(determinate, credits.total, violent.length > 0, s.release.cdcrGroup, start, log);

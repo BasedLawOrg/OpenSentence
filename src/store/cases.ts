@@ -8,7 +8,7 @@ export function newScenario(name: string): Scenario {
     id: newId(), name, priorPc290: false, priors: [], counts: [],
     custody: { mode: 'dates', periods: [], days: [] },
     factors: { aggravating: [], mitigating: [], lowTerm: [], mit1385c: [], notes: '' },
-    instructions: { extra: [] }, release: { cdcrGroup: 'A1', showProjection: false },
+    instructions: { extra: [] }, release: { cdcrGroup: 'A1', showProjection: true },
     updatedAt: new Date().toISOString(),
   };
 }

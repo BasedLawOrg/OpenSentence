@@ -1,22 +1,22 @@
 import { useRef, useState } from 'react';
 import { appliesTo, enhancementById, ENHANCEMENTS, type EnhancementDef, type EnhancementTerm } from '../data/enhancements';
+import { BARE_PRIOR } from '../data/factors';
 import { offenseById, type Offense } from '../data/openpc';
 import { parsePunishment } from '../data/punishment';
 import { noRowText, searchCharges, type ChargeHit } from '../data/search';
 import { stepDowns, type CountResult, type Result } from '../engine/calculate';
 import { ATTEMPTED_ROBBERY_2, isMurder, isRobbery2, misdemeanorRows, OWN_ATTEMPT_TERM, scaleTerm, term, upperAllowed } from '../engine/terms';
 import type { Count, EnhancementOnCount, Mode, ProofBasis, Punishment, Scenario, TermChoice, Warning } from '../engine/types';
-import { addCount, newEnhancement, patchCount, patchEnhancement, removeCount, setPrincipal, setStrikeCount } from '../store/edit';
-import { Check, Combo, Pick, Steps, TermPicker } from './controls';
+import { addCount, newEnhancement, patchCount, patchEnhancement, removeCount, setPrincipal, setStrikeCount, toggleFactor } from '../store/edit';
+import { Check, Combo, DateField, Pick, PROOF, Steps, TermInput, TermPicker } from './controls';
 import { Icon } from './icons';
 import { Priors } from './Priors';
+import type { Show } from './Reader';
 import { countTerm, ROLE, shortTerm } from './why';
 
 type Edit = (next: Scenario, undo?: string) => void;
 const cite = (id: string) => { const o = offenseById.get(id)!; return `${o.code} ${o.section}`; };
 const MODES: [Mode, string][] = [['CS', 'Consecutive'], ['CC', 'Concurrent'], ['STAYED_654', 'Stayed (654)'], ['FULL_TERM_CS', 'Full-term CS']];
-const PROOF: [ProofBasis, string][] = [['none', 'Not proved'], ['stipulated', 'Stipulated'], ['jury', 'Found by a jury'], ['court_after_waiver', 'Found by the court after a waiver'], ['certified_record_fact_of_conviction', 'Certified record of a prior']];
-const BARE_PRIOR = 'CRC 4.421(c)';
 
 function termText(t: EnhancementTerm): string {
   switch (t.kind) {
@@ -40,7 +40,7 @@ function searchEnhancements(q: string, row: Offense, used: string[]): Enhancemen
     .sort((a, b) => listed(a) - listed(b));
 }
 
-export function Charges({ s, result, edit }: { s: Scenario; result: Result; edit: Edit }) {
+export function Charges({ s, result, edit, show }: { s: Scenario; result: Result; edit: Edit; show: Show }) {
   const strikes = s.priors.filter(p => p.isStrike).length;
   const [priors, setPriors] = useState(false), [open, setOpen] = useState<Record<string, boolean>>({});
   return (
@@ -62,7 +62,7 @@ export function Charges({ s, result, edit }: { s: Scenario; result: Result; edit
       {priors && <Priors s={s} edit={edit} />}
       {s.counts.length ? (
         <ol className="card counts" aria-label="Charges">{s.counts.map(c => (
-          <CountRow key={c.id} c={c} s={s} r={result.counts.find(x => x.id === c.id)!} result={result} edit={edit} open={!!open[c.id]} setOpen={v => setOpen(o => ({ ...o, [c.id]: v }))} />))}</ol>
+          <CountRow key={c.id} c={c} s={s} r={result.counts.find(x => x.id === c.id)!} result={result} edit={edit} show={show} open={!!open[c.id]} setOpen={v => setOpen(o => ({ ...o, [c.id]: v }))} />))}</ol>
       ) : <div className="card empty"><h3>No charges yet</h3><p>Type a section number in the box above and press Enter. The sentence updates as you go.</p></div>}
     </>
   );
@@ -80,7 +80,7 @@ export function triadFor(c: Count, row: Offense): Record<TermChoice, string> | n
   return { low: show(p.low), mid: show(p.mid), up: show(p.up) };
 }
 
-function CountRow({ c, s, r, result, edit, open, setOpen }: { c: Count; s: Scenario; r: CountResult; result: Result; edit: Edit; open: boolean; setOpen: (v: boolean) => void }) {
+function CountRow({ c, s, r, result, edit, show, open, setOpen }: { c: Count; s: Scenario; r: CountResult; result: Result; edit: Edit; show: Show; open: boolean; setOpen: (v: boolean) => void }) {
   const [why, setWhy] = useState(false), [adding, setAdding] = useState(false), proof = useRef<HTMLSelectElement>(null);
   const charged = offenseById.get(c.offenseId)!, set = (patch: Partial<Count>) => edit(patchCount(s, c.id, patch));
   const attempt = c.attempt !== 'none' && c.attempt !== 'builtin', name = `${attempt ? '664/' : ''}${charged.code} ${charged.section}`;
@@ -107,7 +107,7 @@ function CountRow({ c, s, r, result, edit, open, setOpen }: { c: Count; s: Scena
           <span className="tags"><span className="tag">{r.felony ? 'Felony' : 'Misdemeanor'}</span>{pills.map(([t, title]) => <span key={t} className="tag" title={title}>{t}</span>)}</span>
           {murder && <Pick label="Murder term" value={c.murderTerm ?? ''} options={[['', 'Choose…'], ['15L', '15 to life'], ['20L', '20 to life'], ['25L', '25 to life'], ['LWOP', 'Life without parole'], ['DEATH', 'Death']]} onChange={v => set({ murderTerm: v || undefined })} />}
           {!murder && r.felony && punishment?.kind === 'options' && !OWN_ATTEMPT_TERM.includes(c.attempt) && <Pick label="Punishment" value={c.optionIndex === undefined ? '' : `${c.optionIndex}`} options={[['', 'Choose…'], ...punishment.options.map((o, i) => [`${i}`, o.label] as const)]} onChange={v => set({ optionIndex: v === '' ? undefined : +v })} />}
-          {punishment?.kind === 'manual' && <ManualTerm label={`Term to use (Open P.C.: ${charged.sentence || 'none listed'})`} value={c.manualTerm} onChange={manualTerm => set({ manualTerm })} />}
+          {punishment?.kind === 'manual' && <TermInput label={`Term to use (Open P.C.: ${charged.sentence || 'none listed'})`} value={c.manualTerm} onChange={manualTerm => set({ manualTerm })} />}
           {rows.length > 1 && <Pick label="Misdemeanor row" value={c.misdemeanorRowId ?? ''} options={[['', 'Choose…'], ...rows.map(o => [o.id, `${o.desc}: ${o.sentence}`] as const)]} onChange={v => set({ misdemeanorRowId: v || undefined })} />}
         </div>
         <div className="controls">
@@ -135,25 +135,18 @@ function CountRow({ c, s, r, result, edit, open, setOpen }: { c: Count; s: Scena
           {open && <Details c={c} s={s} r={r} charged={charged} set={set} edit={edit} proofRef={proof} />}
         </div>)}
       {c.enhancements.length > 0 && <ul className="enhancements" aria-label={`Enhancements on count ${c.n}`}>{c.enhancements.map(e => <EnhancementRow key={e.id} e={e} c={c} s={s} edit={edit} />)}</ul>}
-      {(r.felony || c.enhancements.length > 0) && (
-        <div className="under">
-          {adding ? <Combo<EnhancementDef> openOnFocus autoFocus onLeave={() => setAdding(false)} label={`Add enhancement to count ${c.n}`} placeholder="12022.53, gang, GBI"
+      <div className="under">
+        <div className="under-acts">
+          {(r.felony || c.enhancements.length > 0) && (adding ? <Combo<EnhancementDef> openOnFocus autoFocus onLeave={() => setAdding(false)} label={`Add enhancement to count ${c.n}`} placeholder="12022.53, gang, GBI"
             search={q => searchEnhancements(q, charged, c.enhancements.map(e => e.catalogId))} itemKey={d => d.id} onAdd={d => set({ enhancements: [...c.enhancements, newEnhancement(d)] })}
             render={d => <><b>{cite(d.id)}</b> <span>{offenseById.get(d.id)!.desc}</span> <span className="muted">{termText(d.term)}{appliesTo(d, charged) ? '' : ', not listed for this charge'}</span></>}
             empty={q => (/667(a|\(a|\.5)/.test(q) ? 'Add this under Priors.' : `No enhancement matches "${q}".`)} />
-            : <button className="quiet add-enh" aria-label={`Add enhancement to count ${c.n}`} onClick={() => setAdding(true)}><Icon name="plus" />Add enhancement</button>}
-        </div>)}
+            : <button className="quiet add-enh" aria-label={`Add enhancement to count ${c.n}`} onClick={() => setAdding(true)}><Icon name="plus" />Add enhancement</button>)}
+          <button className="quiet add-enh" aria-label={`Elements of count ${c.n}`} onClick={() => show({ elements: c.id })}>Elements</button>
+        </div>
+      </div>
     </li>
   );
-}
-
-function ManualTerm({ label, value, onChange }: { label: string; value?: Count['manualTerm']; onChange: (t: Count['manualTerm']) => void }) {
-  const put = (patch: { months?: number; days?: number }) => { const t = { months: value?.months ?? 0, days: value?.days ?? 0, ...patch }; onChange(t.months || t.days ? t : undefined); };
-  const n = (v: string) => Math.max(0, Math.floor(+v || 0));
-  return (
-    <span className="field"><span>{label}</span><span className="days">
-      <input type="number" min={0} aria-label="Months" value={value?.months || ''} onChange={e => put({ months: n(e.target.value) })} /> months
-      <input type="number" min={0} aria-label="Days" value={value?.days || ''} onChange={e => put({ days: n(e.target.value) })} /> days</span></span>);
 }
 
 function Proof({ label, value, s, onChange, edit, selectRef }: { label: string; value: ProofBasis; s: Scenario; onChange: (v: ProofBasis) => void; edit: Edit; selectRef?: React.Ref<HTMLSelectElement> }) {
@@ -162,8 +155,8 @@ function Proof({ label, value, s, onChange, edit, selectRef }: { label: string; 
     <div>
       <Pick<ProofBasis> label={label} value={value} options={PROOF} selectRef={selectRef} onChange={v => onChange(v || 'none')} />
       {value === 'certified_record_fact_of_conviction' && (
-        <Check checked={on} onChange={v => edit({ ...s, factors: { ...s.factors, aggravating: v ? [...s.factors.aggravating, BARE_PRIOR] : s.factors.aggravating.filter(x => x !== BARE_PRIOR) } })}>
-          The only fact relied on is that a prior conviction exists ({BARE_PRIOR}). A record can't prove more than that (People v. Wiley).</Check>)}
+        <Check checked={on} onChange={v => edit(toggleFactor(s, 'aggravating', BARE_PRIOR, v))}>
+          The only fact relied on is that a prior conviction exists, CRC 4.421(c). A record can't prove more than that (People v. Wiley).</Check>)}
     </div>);
 }
 
@@ -175,6 +168,7 @@ function Details({ c, s, r, charged, set, edit, proofRef }: { c: Count; s: Scena
       <div className="row">
         <label className="field narrow"><span>Count number</span><input type="number" min={1} value={c.n} onChange={e => { const n = Math.floor(+e.target.value); if (n >= 1) set({ n }); }} /></label>
         <Pick<Count['status']> label="Status" value={c.status} options={[['convicted', 'Convicted or assumed'], ['charged', 'Charged only'], ['dismissed', 'Dismissed']]} onChange={v => v && set({ status: v })} />
+        <DateField label="Offense date" value={c.offenseDate} onChange={offenseDate => set({ offenseDate })} />
         {r.felony && <Proof label="How the upper-term facts were proved" value={c.upperBasis} s={s} edit={edit} selectRef={proofRef} onChange={upperBasis => set({ upperBasis })} />}
       </div>
       <div className="checks">

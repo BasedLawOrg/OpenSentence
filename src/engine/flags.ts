@@ -8,19 +8,19 @@ export interface Flag { id: string; label: string; detail: string; cite: string;
 
 export function deriveFlags(s: Scenario, r: Omit<Result, 'flags' | 'steps' | 'warnings'>): Flag[] {
   const out: Flag[] = [];
-  const convicted = r.counts.filter(c => c.role !== 'not_convicted' && c.felony), nums = (cs: typeof convicted) => cs.map(c => c.n).join(', ');
+  const convicted = r.counts.filter(c => c.role !== 'not_convicted' && c.felony), nums = (cs: typeof convicted) => `${cs.length > 1 ? 'Counts' : 'Count'} ${cs.map(c => c.n).join(', ')}`;
   const strikes = convicted.filter(c => c.classification.serious.length || c.classification.violent.length);
-  if (strikes.length) out.push({ id: 'new-strike', label: 'New strike', detail: `Count ${nums(strikes)}`, cite: 'PC 667(d)(1)' });
+  if (strikes.length) out.push({ id: 'new-strike', label: 'New strike', detail: nums(strikes), cite: 'PC 667(d)(1)' });
   const later = convicted.filter(c => !strikes.includes(c) && s.counts.find(x => x.id === c.id)!.enhancements.some(e => (e.status === 'imposed' || e.status === 'punishment_struck') && defOf(e).futureSerious));
-  if (later.length) out.push({ id: 'future-strike', label: 'New strike because of the gang finding', detail: `Count ${nums(later)}. Not serious in this case, but it will be if the defendant reoffends.`,
+  if (later.length) out.push({ id: 'future-strike', label: 'New strike because of the gang finding', detail: `${nums(later)}. Not serious in this case, but it will be if the defendant reoffends.`,
     cite: 'PC 1192.7(c)(28); People v. Briceno (2004) 34 Cal.4th 451, 465', confirm: true });
   const reg = r.counts.filter(c => c.role !== 'not_convicted' && c.classification.sexReg);
-  if (reg.length) out.push({ id: 'sex-registration', label: 'PC 290 registration', detail: `Count ${nums(reg)}`, cite: 'PC 290(c)' });
+  if (reg.length) out.push({ id: 'sex-registration', label: 'PC 290 registration', detail: nums(reg), cite: 'PC 290(c)' });
   const sup = convicted.filter(c => c.classification.superStrike), priorSup = s.priors.filter(p => p.isSuperStrike);
   if (sup.length || priorSup.length) out.push({ id: 'super-strike', label: 'Super-strike', cite: 'PC 667(e)(2)(C)(iv)',
-    detail: [sup.length ? `Count ${nums(sup)}` : '', priorSup.length ? `Prior: ${priorSup.map(p => p.section).join(', ')}` : ''].filter(Boolean).join('. ') });
+    detail: [sup.length ? nums(sup) : '', priorSup.length ? `Prior: ${priorSup.map(p => p.section).join(', ')}` : ''].filter(Boolean).join('. ') });
   if (r.confinement.reasons.length) out.push({ id: 'confinement', label: { state_prison: 'State prison', county_jail_1170h: 'County jail under PC 1170(h)', county_jail_misdemeanor: 'County jail', none: '' }[r.confinement.place],
-    detail: r.confinement.reasons.map(x => x.text).join('. '), cite: r.confinement.reasons[0].cite });
+    detail: r.confinement.reasons.map(x => x.text).join('. '), cite: [...new Set(r.confinement.reasons.map(x => x.cite))].join('; ') });
   out.push({ id: 'credits', label: `Presentence credit: ${r.credits.tier.label}`, detail: r.credits.rule, cite: r.credits.cite });
   if (r.prop57) out.push({ id: 'prop57', label: r.prop57.eligible ? 'Prop 57: eligible' : 'Prop 57: not eligible', detail: r.prop57.reason, cite: r.prop57.cite, confirm: true });
 

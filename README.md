@@ -1,7 +1,7 @@
 # OpenSentence
 
 A California felony sentencing calculator and what-if scenario builder for attorneys. It runs entirely in the browser
-and sends nothing anywhere. **Status: the data, sentencing engine, case list and charges workspace are built. Credits, release dates, jury instructions and reports come next.**
+and sends nothing anywhere. **Status: everything but the printed reports is built.**
 
 > Attorney tool. Results are estimates. Verify against current law.
 

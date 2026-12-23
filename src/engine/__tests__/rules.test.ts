@@ -1,9 +1,11 @@
 // Each rule in BUILD_PLAN.md section 5, with a case where it applies and one where it doesn't.
 import { describe, expect, it } from 'vitest';
 import { ENHANCEMENTS } from '../../data/enhancements';
+import { BARE_PRIOR } from '../../data/factors';
 import { OFFENSES, offenseById } from '../../data/openpc';
 import { calculate } from '../calculate';
-import { TIERS } from '../credits';
+import { periodDays, TIERS } from '../credits';
+import { DateMath } from '../dates';
 import { computeRelease } from '../release';
 import { addTerms, ageOn, misdemeanorRows, scaleTerm, term, upperAllowed } from '../terms';
 import type { AttemptMode, Count, Scenario } from '../types';
@@ -96,8 +98,8 @@ describe('5.2 term choice', () => {
   const s = scenario([]);
   it('each proof basis', () => {
     expect((['none', 'stipulated', 'jury', 'court_after_waiver', 'certified_record_fact_of_conviction'] as const).map(b => upperAllowed(b, s))).toEqual([false, true, true, true, false]);
-    for (const f of ['(b)(2)', '(b)(3)', '(b)(5)']) expect(upperAllowed('certified_record_fact_of_conviction', { factors: { ...s.factors, aggravating: [`CRC 4.421${f}`] } })).toBe(false);
-    expect(upperAllowed('certified_record_fact_of_conviction', { factors: { ...s.factors, aggravating: ['CRC 4.421(c)'] } })).toBe(true);
+    for (const f of ['(b)(2)', '(b)(3)', '(b)(5)', '(c)']) expect(upperAllowed('certified_record_fact_of_conviction', { factors: { ...s.factors, aggravating: [`CRC 4.421${f}`] } })).toBe(false);
+    expect(upperAllowed('certified_record_fact_of_conviction', { factors: { ...s.factors, aggravating: [BARE_PRIOR] } })).toBe(true);
   });
   it('locks enhancement triads too', () => {
     const e = (aggravatorBasis?: 'jury') => one(ROW.robbery2, { enhancements: [enh('12022_5_a', { choice: 'up', aggravatorBasis })] });
@@ -391,6 +393,21 @@ describe('5.10 presentence credits', () => {
   });
 });
 
+describe('custody warnings', () => {
+  const w = (sentencingDate: string | undefined, periods: Scenario['custody']['periods']) => {
+    const r = run([count(1, ROW.burglary2)], { sentencingDate, custody: { mode: 'dates', days: [], periods } });
+    return [r.credits.actual, ...codes(r).filter(c => c.startsWith('custody'))];
+  };
+  it('a blank row is ignored, and an open period on another sentencing date is explained', () => {
+    expect(w(undefined, [{ from: '' }])).toEqual([0]);
+    expect(w('2026-06-01', [{ from: '2026-05-31' }])).toEqual([2]);
+    expect(w('2026-07-01', [{ from: '2026-05-31' }])).toEqual([2, 'custody-open']);
+    expect(w('2026-05-01', [{ from: '2026-04-01', to: '2026-05-02' }])).toEqual([32, 'custody-after']);
+    expect(w(undefined, [{ from: '2026-08-01' }])).toEqual([0, 'custody-dates']);
+  });
+  it('a row shows its own days', () => expect([periodDays({ from: '2026-01-01', to: '2026-01-02' }, TODAY), periodDays({ from: '', to: '2026-01-02' }, TODAY)]).toEqual([2, null]));
+});
+
 describe('5.11 release', () => {
   it('serves the fewest days that cover the rest, at every tier', () => {
     for (const tier of TIERS) for (const pre of [0, 7, 100]) {
@@ -406,7 +423,11 @@ describe('5.11 release', () => {
   it('prison gives a range, hidden with a life term', () => {
     const r = one(ROW.adw, {}, { sentencingDate: '2026-01-01' });
     expect([r.release, r.cdcr!.latest.getFullYear(), r.cdcr!.earliest < r.cdcr!.latest]).toEqual([null, 2029, true]);
-    expect(codes(r)).toContain('cdcr-unverified');
+    expect(codes(r)).not.toContain('cdcr-unverified');
+    expect([r.cdcr!.termDays, r.cdcr!.rest]).toEqual([1096, 1096]);
+    const serve = (id: string, cdcrGroup: 'A1' | 'M' | 'F') => { const p = one(id, {}, { sentencingDate: '2026-01-01', release: { cdcrGroup, showProjection: true } }).cdcr!; return DateMath.diffDays(p.start, p.earliest); };
+    expect((['A1', 'M', 'F'] as const).map(g => serve(ROW.adw, g))).toEqual([548, 366, 366]);
+    expect((['A1', 'M', 'F'] as const).map(g => serve(ROW.robbery2, g))).toEqual([731, 731, 548]);
     expect(one(ROW.murder, { murderTerm: '15L' }).cdcr).toBeNull();
   });
 });

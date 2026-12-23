@@ -4,7 +4,8 @@ import { enhancementById, ENHANCEMENTS } from '../../data/enhancements';
 import { calculate, stepDowns } from '../../engine/calculate';
 import { ROW, TODAY, count, prior, scenario } from '../../engine/__tests__/build';
 import { newCase, newScenario } from '../cases';
-import { addCount, addPrior, addScenario, attemptModes, cloneScenario, execute654, newEnhancement, patchCount, patchPrior, removeCount, removeScenario, setPrincipal, setRomero, setStrikeCount } from '../edit';
+import { addCount, addInstruction, addPrior, addScenario, attemptModes, cloneScenario, execute654, newEnhancement, patchCount, patchPrior, removeCount, removeInstruction, removeScenario, setFactorProof, setPrincipal, setRomero, setStrikeCount, toggleFactor } from '../edit';
+import { instructionsForCount } from '../../engine/instructions';
 import { checkCases } from '../validate';
 
 const row = (id: string) => offenseById.get(id)!;
@@ -63,5 +64,25 @@ describe('scenario edits', () => {
     expect(stepDowns(d('12022_53_b')).some(x => x.includes('12022_53'))).toBe(false);
     expect(stepDowns(d('12022_7_a'))).toEqual([]);
     for (const id of stepDowns(d('12022_53_d'))) expect(enhancementById.has(id)).toBe(true);
+  });
+});
+
+describe('factors and instructions', () => {
+  it('unticking an aggravating factor drops its proof', () => {
+    const id = 'CRC 4.421(a)(2)', on = setFactorProof(toggleFactor(scenario([]), 'aggravating', id, true), id, 'jury');
+    expect([on.factors.aggravating, on.factors.proof]).toEqual([[id], { [id]: 'jury' }]);
+    const off = toggleFactor(on, 'aggravating', id, false);
+    expect([off.factors.aggravating, off.factors.proof]).toEqual([[], {}]);
+  });
+  it('adds and removes instructions on one count or the whole case', () => {
+    const s = scenario([count(1, ROW.robbery2), count(2, ROW.robbery2)]), list = (x: typeof s, i = 0) => instructionsForCount(x.counts[i]);
+    const gone = removeInstruction(s, 'c1', '1600');
+    expect([list(gone).includes('1600'), list(gone, 1).includes('1600')]).toEqual([false, true]);
+    const back = addInstruction(gone, 'c1', '1600');
+    expect(list(back)).toEqual(list(s));
+    const extra = addInstruction(s, 'c1', '3400');
+    expect([list(extra).at(-1), removeInstruction(extra, 'c1', '3400').counts[0].calcrim]).toEqual(['3400', { added: [], removed: [] }]);
+    const whole = addInstruction(addInstruction(s, null, '220'), null, '220');
+    expect([whole.instructions.extra, removeInstruction(whole, null, '220').instructions.extra]).toEqual([['220'], []]);
   });
 });

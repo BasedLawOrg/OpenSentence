@@ -5,7 +5,7 @@ import { ENHANCEMENTS, appliesTo, enhancementById } from '../enhancements';
 import { OFFENSES, TEXT_PREFIX, offenseById, textKey } from '../openpc';
 import { parsePunishment } from '../punishment';
 import { UNPARSED_ALLOWLIST } from '../unparsed-allowlist';
-import { INSTRUCTIONS, autoMatch, elementsOf, instructionByNum, suggestFor } from '../calcrim';
+import { INSTRUCTIONS, autoMatch, elementsOf, instructionByNum, searchInstructions, suggestFor } from '../calcrim';
 import { CALCRIM_OVERRIDES } from '../calcrimMap';
 import calcrim from '../generated/calcrim.json';
 import texts from '../generated/texts.json';
@@ -176,6 +176,19 @@ describe('factor checklists', () => {
   it('has unique ids and complete lists', () => {
     const all = [...AGGRAVATING, ...MITIGATING, ...LOW_TERM, ...MIT_1385C];
     expect(new Set(all.map(f => f.id)).size).toBe(all.length);
-    expect([AGGRAVATING.length, MITIGATING.length, LOW_TERM.length, MIT_1385C.length]).toEqual([18, 26, 3, 9]);
+    expect([AGGRAVATING.length, MITIGATING.length, LOW_TERM.length, MIT_1385C.length]).toEqual([19, 26, 3, 9]);
+  });
+});
+
+describe('instruction search', () => {
+  const nums = (q: string) => searchInstructions(q).map(h => h.i.num);
+  it('finds by number, title, statute and text', () => {
+    expect(nums('1600')[0]).toBe('1600');
+    expect(nums('CALCRIM No. 1600')[0]).toBe('1600');
+    expect(nums('robbery')).toContain('1600');
+    expect(nums('§ 459')).toContain('1700');
+    const hit = searchInstructions('abiding conviction').find(h => h.i.num === '220')!;
+    expect(hit.snippet).toContain('abiding conviction');
+    expect([nums(''), nums('zzzz')]).toEqual([[], []]);
   });
 });

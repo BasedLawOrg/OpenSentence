@@ -4,7 +4,10 @@ export interface Factor { id: string; cite: string; text: string; calcrim?: stri
 const list = (prefix: string, rows: [string, string, string?][]): Factor[] =>
   rows.map(([sub, text, calcrim]) => ({ id: `${prefix}${sub}`, cite: `${prefix}${sub}`, text, ...(calcrim ? { calcrim } : {}) }));
 
-export const AGGRAVATING = list('CRC 4.421', [
+/** The one thing a certified record can prove (People v. Wiley). Separate from (c), which covers any other factor. */
+export const BARE_PRIOR = 'prior-conviction-fact';
+
+export const AGGRAVATING: Factor[] = [...list('CRC 4.421', [
   ['(a)(1)', 'Great violence, great bodily harm or its threat, or other acts showing a high degree of cruelty, viciousness or callousness', '3224'],
   ['(a)(2)', 'Armed with or used a weapon', '3225'],
   ['(a)(3)', 'Particularly vulnerable victim', '3226'],
@@ -23,7 +26,7 @@ export const AGGRAVATING = list('CRC 4.421', [
   ['(b)(4)', 'On probation, mandatory supervision, PRCS or parole when the crime was committed', '3237'],
   ['(b)(5)', 'Unsatisfactory prior performance on probation, mandatory supervision, PRCS or parole', '3238'],
   ['(c)', 'Other factor declared by statute, or reasonably related to the defendant or the crime'],
-]);
+]), { id: BARE_PRIOR, cite: 'CRC 4.421(c)', text: 'The bare fact of a prior conviction, and nothing more' }];
 
 export const MITIGATING = list('CRC 4.423', [
   ['(a)(1)', 'Passive participant or minor role'],

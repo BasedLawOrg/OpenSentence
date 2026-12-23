@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode, type Ref } from 'react';
-import type { Step, TermChoice } from '../engine/types';
+import type { ProofBasis, Step, Term, TermChoice } from '../engine/types';
 import { Icon } from './icons';
 
 /** Low / Middle / Upper. A locked Upper stays clickable so it can say why and take you to the proof setting. */
@@ -33,6 +33,21 @@ export function Pick<T extends string>({ label, value, options, onChange, hidden
       {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
     </select>);
   return hidden ? select : <label className="field"><span>{label}</span>{select}</label>;
+}
+
+export const PROOF: [ProofBasis, string][] = [['none', 'Not proved'], ['stipulated', 'Stipulated'], ['jury', 'Found by a jury'], ['court_after_waiver', 'Found by the court after a waiver'], ['certified_record_fact_of_conviction', 'Certified record of a prior']];
+
+/** A date. `name` replaces the visible label for screen readers when the label alone is ambiguous. */
+export const DateField = ({ label, name, value, onChange }: { label: string; name?: string; value?: string; onChange: (v: string | undefined) => void }) => (
+  <label className="field"><span>{label}</span><input type="date" aria-label={name} value={value ?? ''} onChange={e => onChange(e.target.value || undefined)} /></label>);
+
+export function TermInput({ label, value, onChange }: { label: string; value?: Term; onChange: (t: Term | undefined) => void }) {
+  const put = (patch: { months?: number; days?: number }) => { const t = { months: value?.months ?? 0, days: value?.days ?? 0, ...patch }; onChange(t.months || t.days ? t : undefined); };
+  const n = (v: string) => Math.max(0, Math.floor(+v || 0));
+  return (
+    <span className="field"><span>{label}</span><span className="days">
+      <input type="number" min={0} aria-label="Months" value={value?.months || ''} onChange={e => put({ months: n(e.target.value) })} /> months
+      <input type="number" min={0} aria-label="Days" value={value?.days || ''} onChange={e => put({ days: n(e.target.value) })} /> days</span></span>);
 }
 
 /** A search box with a result list. Arrows move, Enter adds, Escape closes; the box stays focused so you can add another. */
