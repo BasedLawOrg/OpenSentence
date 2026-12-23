@@ -3,22 +3,28 @@ import { CALCRIM_META } from '../data/calcrim';
 import { OPENPC_META } from '../data/openpc';
 import type { Case } from '../engine/types';
 import { caseName, searchCases } from '../store/cases';
+import { Icon } from './icons';
 import { CaseDialog, DeleteDialog, ExportDialog, ImportDialog } from './CaseDialogs';
 
+const COLUMNS = [['last', 'Last'], ['first', 'First'], ['middle', 'Middle'], ['caseNo', 'Case number'], ['createdAt', 'Created'], ['status', 'Status']] as const;
+type Column = (typeof COLUMNS)[number][0];
 type Open = { kind: 'add' } | { kind: 'edit' | 'delete'; target: Case } | { kind: 'export' } | { kind: 'import'; text: string } | null;
 
 export function CaseList({ cases, persistent }: { cases: Case[]; persistent: boolean }) {
   const [query, setQuery] = useState(''), [open, setOpen] = useState<Open>(null), [message, setMessage] = useState('');
   const file = useRef<HTMLInputElement>(null);
-  const shown = searchCases(cases, query), close = () => setOpen(null);
+  const [sort, setSort] = useState<{ by: Column; down: boolean }>({ by: 'last', down: false });
+  // Array sort is stable, so ties keep the name order from the search.
+  const shown = searchCases(cases, query).sort((a, b) => (sort.down ? -1 : 1) * (a[sort.by] ?? '').localeCompare(b[sort.by] ?? '', undefined, { numeric: true })), close = () => setOpen(null);
   const show = (o: Open) => { setMessage(''); setOpen(o); };
 
   return (
     <main className="page">
-      <div className="bar">
-        <h1>OpenSentence</h1>
-        <input className="search" type="search" aria-label="Search by name or case number" placeholder="Search name or case number" value={query} onChange={e => setQuery(e.target.value)} />
-        <button className="primary" onClick={() => show({ kind: 'add' })}>Add case</button>
+      <header className="top"><span className="wordmark">OpenSentence</span></header>
+      <div className="bar cases-bar">
+        <h1>Cases</h1>
+        <div className="combo"><Icon name="search" /><input type="search" aria-label="Search by name or case number" placeholder="Search name or case number" value={query} onChange={e => setQuery(e.target.value)} /></div>
+        <button className="primary" onClick={() => show({ kind: 'add' })}><Icon name="plus" />Add case</button>
       </div>
 
       {/* When storage is blocked, App shows a stronger banner instead. */}
@@ -27,23 +33,24 @@ export function CaseList({ cases, persistent }: { cases: Case[]; persistent: boo
           <strong>Clearing your browser data deletes your cases.</strong> They are saved only in this browser, on this computer. Export them regularly to keep a backup.
         </div>)}
 
-      <div className="table-wrap">
-        {shown.length ? (
-          <table>
-            <thead><tr><th>Last</th><th>First</th><th>Middle</th><th>Case #</th><th>Created</th><th>Status</th><th className="actions">Actions</th></tr></thead>
-            <tbody>{shown.map(c => (
-              <tr key={c.id}>
-                <td>{c.last || '—'}</td><td>{c.first}</td><td>{c.middle}</td><td>{c.caseNo}</td>
-                <td>{new Date(c.createdAt).toLocaleDateString()}</td><td>{c.status}</td>
-                <td className="actions">
-                  <button className="link" aria-label={`View ${caseName(c)}`} onClick={() => { location.hash = `#/case/${c.id}`; }}>View</button>
-                  <button className="link" aria-label={`Edit ${caseName(c)}`} onClick={() => show({ kind: 'edit', target: c })}>Edit</button>
-                  <button className="link danger" aria-label={`Delete ${caseName(c)}`} onClick={() => show({ kind: 'delete', target: c })}>Delete</button>
-                </td>
-              </tr>))}</tbody>
-          </table>
-        ) : <p className="empty muted">{cases.length ? `No case matches "${query}".` : 'No cases yet. Add one, or import an export file.'}</p>}
-      </div>
+      {shown.length ? (
+        <div className="card cases"><table>
+          <thead><tr>{COLUMNS.map(([k, label]) => (
+            <th key={k} className={k} aria-sort={sort.by === k ? (sort.down ? 'descending' : 'ascending') : undefined}>
+              <button className={sort.by === k ? `sort on${sort.down ? '' : ' up'}` : 'sort'} onClick={() => setSort({ by: k, down: sort.by === k && !sort.down })}>{label}<Icon name="down" /></button></th>))}
+            <th><span className="sr">Actions</span></th></tr></thead>
+          <tbody>{shown.map(c => (
+            <tr key={c.id}>
+              <td className="last"><a href={`#/case/${c.id}`} aria-label={`View ${caseName(c)}`}>{c.last || '—'}</a></td><td className="first">{c.first}</td><td className="middle">{c.middle}</td><td className="caseNo">{c.caseNo}</td>
+              <td className="createdAt">{new Date(c.createdAt).toLocaleDateString()}</td><td className="status">{c.status}</td>
+              <td className="actions">
+                <button className="quiet" aria-label={`View ${caseName(c)}`} onClick={() => { location.hash = `#/case/${c.id}`; }}>View</button>
+                <button className="quiet" aria-label={`Edit ${caseName(c)}`} onClick={() => show({ kind: 'edit', target: c })}>Edit</button>
+                <button className="icon-button" title="Delete case" aria-label={`Delete ${caseName(c)}`} onClick={() => show({ kind: 'delete', target: c })}><Icon name="trash" /></button>
+              </td>
+            </tr>))}</tbody>
+        </table></div>
+      ) : <div className="card empty">{cases.length ? <h3>No case matches "{query}"</h3> : <><h3>No cases yet</h3><p>Add a case, or import an export file.</p></>}</div>}
 
       <footer>
         <button disabled={!cases.length} onClick={() => show({ kind: 'export' })}>Export</button>

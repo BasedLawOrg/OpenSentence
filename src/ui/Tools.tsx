@@ -20,19 +20,16 @@ export function Tools({ s, result, edit }: { s: Scenario; result: Result; edit: 
   return (
     <>
       {s.counts.length ? (
-        <div className="table-wrap"><table className="tools">
-          <thead><tr><th>Count</th><th>PC 17(b)</th><th>Attempt</th><th>PC 654 group</th></tr></thead>
-          <tbody>{s.counts.map(c => {
-            const o = offenseById.get(c.offenseId)!, modes = [...new Set([...attemptModes(o), c.attempt])];
-            return (
-              <tr key={c.id}>
-                <th scope="row">{name(c)}</th>
-                <td>{o.wobbler && o.severity === 'F' ? <Check checked={c.reduced17b} onChange={on => set(c, { reduced17b: on })}>Misdemeanor</Check> : <span className="muted small">Not a felony wobbler</span>}</td>
-                <td>{modes.length > 1 ? <Pick hidden label={`Attempt mode, count ${c.n}`} value={c.attempt} options={modes.map(m => [m, ATTEMPT[m]] as const)} onChange={v => v && set(c, { attempt: v })} /> : <span className="muted small">{ATTEMPT[c.attempt]}</span>}</td>
-                <td><Pick hidden label={`PC 654 group, count ${c.n}`} value={c.group654 ?? ''} options={[['', 'None'], ...GROUPS.map(g => [g, `Group ${g}`] as const)]} onChange={v => set(c, { group654: v || undefined })} /></td>
-              </tr>);
-          })}</tbody>
-        </table></div>
+        <ul className="card tools">{s.counts.map(c => {
+          const o = offenseById.get(c.offenseId)!, modes = [...new Set([...attemptModes(o), c.attempt])];
+          return (
+            <li key={c.id}>
+              <b>{name(c)}</b>
+              <div className="tool"><span>Reduce under PC 17(b)</span>{o.wobbler && o.severity === 'F' ? <Check checked={c.reduced17b} onChange={on => set(c, { reduced17b: on })}>Misdemeanor</Check> : <span className="muted fixed">Not a felony wobbler</span>}</div>
+              <div className="tool"><span>Completed or attempt</span>{modes.length > 1 ? <Pick hidden label={`Attempt mode, count ${c.n}`} value={c.attempt} options={modes.map(m => [m, ATTEMPT[m]] as const)} onChange={v => v && set(c, { attempt: v })} /> : <span className="muted fixed">{ATTEMPT[c.attempt]}</span>}</div>
+              <div className="tool"><span>PC 654 group</span><Pick hidden label={`PC 654 group, count ${c.n}`} value={c.group654 ?? ''} options={[['', 'None'], ...GROUPS.map(g => [g, `Group ${g}`] as const)]} onChange={v => set(c, { group654: v || undefined })} /></div>
+            </li>);
+        })}</ul>
       ) : <p className="muted small">Add a charge to use these switches.</p>}
 
       {groups.map(g => {

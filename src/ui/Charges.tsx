@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { appliesTo, enhancementById, ENHANCEMENTS, type EnhancementDef, type EnhancementTerm } from '../data/enhancements';
 import { offenseById, type Offense } from '../data/openpc';
 import { parsePunishment } from '../data/punishment';
@@ -8,6 +8,7 @@ import { isMurder, misdemeanorRows, OWN_ATTEMPT_TERM, scaleTerm, term, upperAllo
 import type { Count, EnhancementOnCount, Mode, ProofBasis, Punishment, Scenario, TermChoice, Warning } from '../engine/types';
 import { addCount, newEnhancement, patchCount, patchEnhancement, removeCount, setPrincipal, setStrikeCount } from '../store/edit';
 import { Check, Combo, Pick, Steps, TermPicker } from './controls';
+import { Icon } from './icons';
 import { Priors } from './Priors';
 import { countTerm, ROLE, shortTerm } from './why';
 
@@ -44,26 +45,25 @@ export function Charges({ s, result, edit }: { s: Scenario; result: Result; edit
   const [priors, setPriors] = useState(false), [open, setOpen] = useState<Record<string, boolean>>({});
   return (
     <>
-      <div className="bar tight">
-        <span id="strikes">Prior strikes</span>
-        <span className="seg" role="group" aria-labelledby="strikes">
-          {[0, 1, 2].map(n => <button key={n} type="button" aria-pressed={Math.min(strikes, 2) === n} onClick={() => { const next = setStrikeCount(s, n); if (next !== s) edit(next); setPriors(n > 0 || next.priors.length > 0); }}>{n === 2 ? '2+' : n}</button>)}
-        </span>
-        <button aria-expanded={priors} aria-controls="priors" onClick={() => setPriors(!priors)}>{priors ? 'Hide' : 'Show'} priors ({s.priors.length})</button>
-        <div className="grow"><Combo<ChargeHit> label="Add charge" placeholder="+ Add charge: 245a1, 211, 664/187, burglary" autoFocus={!s.counts.length}
+      <div className="add">
+        <Combo<ChargeHit> label="Add charge" placeholder="Add a charge: 245a1, 211, 664/187, burglary" autoFocus={!s.counts.length}
           search={q => searchCharges(q)} itemKey={h => h.offense.id} onAdd={h => edit(addCount(s, h.offense, h.attempt))}
-          render={h => <><b>{h.attempt ? '664/' : ''}{h.offense.code} {h.offense.section}</b> <span className="pill">{h.offense.severity}</span> {h.offense.desc} <span className="muted">{h.offense.sentence}</span></>}
+          render={h => <><b>{h.attempt ? '664/' : ''}{h.offense.code} {h.offense.section}</b> <span className="tag">{h.offense.severity}</span><span>{h.offense.desc}</span> <span className="muted">{h.offense.sentence}</span></>}
           empty={q => (ENHANCEMENTS.some(d => flat(q).replace(/^(pc|hs|vc)/, '') && flat(offenseById.get(d.id)!.section).startsWith(flat(q).replace(/^(pc|hs|vc)/, '')))
-            ? 'That is an enhancement. Add the charge first, then use "+ Enhancement" under it.' : `No charge matches "${q}".`)} /></div>
+            ? 'That is an enhancement. Add the charge first, then use "Add enhancement" under it.' : `No charge matches "${q}".`)} />
+        <div className="strikes">
+          <span id="strikes">Prior strikes</span>
+          <span className="seg" role="group" aria-labelledby="strikes">
+            {[0, 1, 2].map(n => <button key={n} type="button" aria-pressed={Math.min(strikes, 2) === n} onClick={() => { const next = setStrikeCount(s, n); if (next !== s) edit(next); setPriors(n > 0 || next.priors.length > 0); }}>{n === 2 ? '2+' : n}</button>)}
+          </span>
+          <button className="quiet" aria-expanded={priors} aria-controls="priors" onClick={() => setPriors(!priors)}>Priors ({s.priors.length})<Icon name="down" /></button>
+        </div>
       </div>
       {priors && <Priors s={s} edit={edit} />}
       {s.counts.length ? (
-        <div className="table-wrap open"><table className="charges">
-          <thead><tr><th>#</th><th>Charge</th><th>F/M</th><th>Term choice</th><th>Runs</th><th>Term</th><th><span className="sr">Actions</span></th></tr></thead>
-          <tbody>{s.counts.map(c => (
-            <CountRows key={c.id} c={c} s={s} r={result.counts.find(x => x.id === c.id)!} result={result} edit={edit} open={!!open[c.id]} setOpen={v => setOpen(o => ({ ...o, [c.id]: v }))} />))}</tbody>
-        </table></div>
-      ) : <p className="empty muted table-wrap">No charges yet. Type a section number above and press Enter.</p>}
+        <ol className="card counts" aria-label="Charges">{s.counts.map(c => (
+          <CountRow key={c.id} c={c} s={s} r={result.counts.find(x => x.id === c.id)!} result={result} edit={edit} open={!!open[c.id]} setOpen={v => setOpen(o => ({ ...o, [c.id]: v }))} />))}</ol>
+      ) : <div className="card empty"><h3>No charges yet</h3><p>Type a section number in the box above and press Enter. The sentence updates as you go.</p></div>}
     </>
   );
 }
@@ -78,8 +78,8 @@ function triadFor(c: Count, row: Offense): Record<TermChoice, string> | null {
   return { low: show(p.low), mid: show(p.mid), up: show(p.up) };
 }
 
-function CountRows({ c, s, r, result, edit, open, setOpen }: { c: Count; s: Scenario; r: CountResult; result: Result; edit: Edit; open: boolean; setOpen: (v: boolean) => void }) {
-  const [why, setWhy] = useState(false), proof = useRef<HTMLSelectElement>(null);
+function CountRow({ c, s, r, result, edit, open, setOpen }: { c: Count; s: Scenario; r: CountResult; result: Result; edit: Edit; open: boolean; setOpen: (v: boolean) => void }) {
+  const [why, setWhy] = useState(false), [adding, setAdding] = useState(false), proof = useRef<HTMLSelectElement>(null);
   const charged = offenseById.get(c.offenseId)!, set = (patch: Partial<Count>) => edit(patchCount(s, c.id, patch));
   const attempt = c.attempt !== 'none' && c.attempt !== 'builtin', name = `${attempt ? '664/' : ''}${charged.code} ${charged.section}`;
   const resolved = r.resolved, choice = resolved.kind === 'determinate' ? resolved.choice : null, triad = choice ? triadFor(c, charged) : null;
@@ -88,53 +88,60 @@ function CountRows({ c, s, r, result, edit, open, setOpen }: { c: Count; s: Scen
   const warnings = result.warnings.filter(w => w.countId === c.id), k = r.classification;
   const showProof = () => { setOpen(true); requestAnimationFrame(() => proof.current?.focus()); };
   const pills: [string, string][] = [
-    ...(k.serious.length ? [['S', `Serious: ${k.serious.map(x => `${x.text} (${x.cite})`).join('; ')}`] as [string, string]] : r.felony && charged.serious === 'C' ? [['S?', `Serious only if proved. ${charged.notes.serious ?? ''}`] as [string, string]] : []),
-    ...(k.violent.length ? [['V', `Violent: ${k.violent.map(x => `${x.text} (${x.cite})`).join('; ')}`] as [string, string]] : r.felony && charged.violent === 'C' ? [['V?', `Violent only if proved. ${charged.notes.violent ?? ''}`] as [string, string]] : []),
+    ...(k.serious.length ? [['Serious', `Serious: ${k.serious.map(x => `${x.text} (${x.cite})`).join('; ')}`] as [string, string]] : r.felony && charged.serious === 'C' ? [['Serious if proved', `Serious only if proved. ${charged.notes.serious ?? ''}`] as [string, string]] : []),
+    ...(k.violent.length ? [['Violent', `Violent: ${k.violent.map(x => `${x.text} (${x.cite})`).join('; ')}`] as [string, string]] : r.felony && charged.violent === 'C' ? [['Violent if proved', `Violent only if proved. ${charged.notes.violent ?? ''}`] as [string, string]] : []),
     ...(k.serious.length || k.violent.length ? [['Strike', 'A conviction is a strike in a later case (PC 667(d)(1))'] as [string, string]] : []),
-    ...(k.superStrike ? [['Super', `Super-strike. ${charged.notes.super ?? ''}`] as [string, string]] : []),
+    ...(k.superStrike ? [['Super-strike', `Super-strike. ${charged.notes.super ?? ''}`] as [string, string]] : []),
     ...(r.felony && charged.pc1170h ? [['1170(h)', 'County jail felony, unless something in the case bars it'] as [string, string]] : []),
-    ...(k.sexReg ? [['290', `Sex-offender registration. ${charged.notes.sexreg ?? ''}`] as [string, string]] : charged.sexReg === 'C' ? [['290?', `Registration only if proved. ${charged.notes.sexreg ?? ''}`] as [string, string]] : []),
-    ...(charged.wobbler ? [['Wob', 'Wobbler: PC 17(b) can reduce it'] as [string, string]] : []),
+    ...(k.sexReg ? [['PC 290', `Sex-offender registration. ${charged.notes.sexreg ?? ''}`] as [string, string]] : charged.sexReg === 'C' ? [['PC 290 if proved', `Registration only if proved. ${charged.notes.sexreg ?? ''}`] as [string, string]] : []),
+    ...(charged.wobbler ? [['Wobbler', 'Wobbler: PC 17(b) can reduce it'] as [string, string]] : []),
   ];
   return (
-    <>
-      <tr className={r.role === 'not_convicted' ? 'count off' : 'count'}>
-        <td>{c.n}</td>
-        <td>
-          <b>{name}</b> {charged.desc}
-          <span className="pills">{pills.map(([t, title]) => <span key={t} className="pill" title={title}>{t}</span>)}</span>
+    <li className={r.role === 'not_convicted' ? 'count off' : 'count'}>
+      <div className="line-item">
+        <span className="no"><span className="sr">Count </span>{c.n}</span>
+        <div className="what">
+          <h3>{name}</h3> <span className="desc">{charged.desc}</span>
+          <span className="tags"><span className="tag">{r.felony ? 'Felony' : 'Misdemeanor'}</span>{pills.map(([t, title]) => <span key={t} className="tag" title={title}>{t}</span>)}</span>
           {murder && <Pick label="Murder term" value={c.murderTerm ?? ''} options={[['', 'Choose…'], ['15L', '15 to life'], ['20L', '20 to life'], ['25L', '25 to life'], ['LWOP', 'Life without parole'], ['DEATH', 'Death']]} onChange={v => set({ murderTerm: v || undefined })} />}
           {!murder && r.felony && punishment?.kind === 'options' && !OWN_ATTEMPT_TERM.includes(c.attempt) && <Pick label="Punishment" value={c.optionIndex === undefined ? '' : `${c.optionIndex}`} options={[['', 'Choose…'], ...punishment.options.map((o, i) => [`${i}`, o.label] as const)]} onChange={v => set({ optionIndex: v === '' ? undefined : +v })} />}
           {punishment?.kind === 'manual' && <ManualTerm label={`Term to use (Open P.C.: ${charged.sentence || 'none listed'})`} value={c.manualTerm} onChange={manualTerm => set({ manualTerm })} />}
           {rows.length > 1 && <Pick label="Misdemeanor row" value={c.misdemeanorRowId ?? ''} options={[['', 'Choose…'], ...rows.map(o => [o.id, `${o.desc}: ${o.sentence}`] as const)]} onChange={v => set({ misdemeanorRowId: v || undefined })} />}
-        </td>
-        <td>{r.felony ? 'F' : 'M'}</td>
-        <td>
-          {triad && choice && <TermPicker label={`Term, count ${c.n}`} terms={triad} value={choice} locked={!upperAllowed(c.upperBasis, s)} onPick={v => set({ choice: v })} onLocked={showProof} />}
-          {resolved.kind === 'misdemeanor' && <label className="days"><input type="number" min={0} aria-label={`Days, count ${c.n}`} value={c.misdemeanorDays ?? ''} placeholder={`${resolved.days}`} onChange={e => set({ misdemeanorDays: e.target.value === '' ? undefined : Math.max(0, Math.floor(+e.target.value)) })} /> days</label>}
-          {!triad && resolved.kind !== 'misdemeanor' && <span className="muted small">{resolved.kind === 'unresolved' ? 'Needs your input' : 'No choice of term'}</span>}
-        </td>
-        <td>
-          <Pick<Mode> hidden label={`How count ${c.n} runs`} value={c.mode} options={r.felony ? MODES : MODES.filter(([m]) => m !== 'FULL_TERM_CS' || c.mode === m)} onChange={v => v && set({ mode: v })} />
-          {c.mode === 'FULL_TERM_CS' && r.felony && <Pick hidden label={`Statute for the full term, count ${c.n}`} value={c.fullTermReason ?? ''} options={[['', 'Statute…'], ['667.6(c)', 'PC 667.6(c)'], ['667.6(d)', 'PC 667.6(d)'], ['1170.1(c)', 'PC 1170.1(c)'], ['1170.15', 'PC 1170.15']]} onChange={v => set({ fullTermReason: v || undefined })} />}
-        </td>
-        <td className="term"><span className={`badge ${r.role}`} title={ROLE[r.role].name}>{ROLE[r.role].badge}</span> <b>{countTerm(r, result)}</b>
-          <button className="link small" aria-expanded={why} aria-label={`Why? Count ${c.n}`} onClick={() => setWhy(!why)}>Why?</button></td>
-        <td className="actions">
-          <button className="link" aria-expanded={open} aria-label={`Details, count ${c.n}`} onClick={() => setOpen(!open)}>Details</button>
-          <button className="link danger" aria-label={`Remove count ${c.n}`} onClick={() => edit(removeCount(s, c.id), `Removed count ${c.n}, ${name}.`)}>Remove</button>
-        </td>
-      </tr>
-      {why && <tr className="sub"><td /><td colSpan={6}><Steps steps={result.steps.filter(x => x.countId === c.id)} /></td></tr>}
-      {warnings.length > 0 && <tr className="sub"><td /><td colSpan={6}><Warnings list={warnings} /></td></tr>}
-      {open && <tr className="sub"><td /><td colSpan={6}><Details c={c} s={s} r={r} charged={charged} set={set} edit={edit} proofRef={proof} /></td></tr>}
-      {c.enhancements.map(e => <EnhancementRow key={e.id} e={e} c={c} s={s} edit={edit} />)}
+        </div>
+        <div className="controls">
+          <div className="pick">
+            {triad && choice && <TermPicker label={`Term, count ${c.n}`} terms={triad} value={choice} locked={!upperAllowed(c.upperBasis, s)} onPick={v => set({ choice: v })} onLocked={showProof} />}
+            {resolved.kind === 'misdemeanor' && <label className="days"><input type="number" min={0} aria-label={`Days, count ${c.n}`} value={c.misdemeanorDays ?? ''} placeholder={`${resolved.days}`} onChange={e => set({ misdemeanorDays: e.target.value === '' ? undefined : Math.max(0, Math.floor(+e.target.value)) })} /> days</label>}
+            {!triad && resolved.kind !== 'misdemeanor' && <span className="muted fixed">{resolved.kind === 'unresolved' ? 'Needs your input' : 'No choice of term'}</span>}
+          </div>
+          <div className="runs">
+            <Pick<Mode> hidden label={`How count ${c.n} runs`} value={c.mode} options={r.felony ? MODES : MODES.filter(([m]) => m !== 'FULL_TERM_CS' || c.mode === m)} onChange={v => v && set({ mode: v })} />
+            {c.mode === 'FULL_TERM_CS' && r.felony && <Pick hidden label={`Statute for the full term, count ${c.n}`} value={c.fullTermReason ?? ''} options={[['', 'Statute…'], ['667.6(c)', 'PC 667.6(c)'], ['667.6(d)', 'PC 667.6(d)'], ['1170.1(c)', 'PC 1170.1(c)'], ['1170.15', 'PC 1170.15']]} onChange={v => set({ fullTermReason: v || undefined })} />}
+          </div>
+        </div>
+        <button className={`result ${r.role}`} aria-expanded={why} title={`${ROLE[r.role].name}. Show how this was worked out`} onClick={() => setWhy(!why)}>
+          <span className="sr">Why? Count {c.n}: </span><b>{countTerm(r, result)}</b><span>{ROLE[r.role].badge}<Icon name="down" /></span></button>
+        <div className="acts">
+          <button className="quiet" aria-expanded={open} aria-label={`Details, count ${c.n}`} onClick={() => setOpen(!open)}>Details</button>
+          <button className="icon-button" title="Remove charge" aria-label={`Remove count ${c.n}`} onClick={() => edit(removeCount(s, c.id), `Removed count ${c.n}, ${name}.`)}><Icon name="trash" /></button>
+        </div>
+      </div>
+      {(why || warnings.length > 0 || open) && (
+        <div className="under">
+          {warnings.length > 0 && <Warnings list={warnings} />}
+          {why && <div className="inset"><Steps steps={result.steps.filter(x => x.countId === c.id)} /></div>}
+          {open && <Details c={c} s={s} r={r} charged={charged} set={set} edit={edit} proofRef={proof} />}
+        </div>)}
+      {c.enhancements.length > 0 && <ul className="enhancements" aria-label={`Enhancements on count ${c.n}`}>{c.enhancements.map(e => <EnhancementRow key={e.id} e={e} c={c} s={s} edit={edit} />)}</ul>}
       {(r.felony || c.enhancements.length > 0) && (
-        <tr className="sub"><td /><td colSpan={6}><Combo<EnhancementDef> openOnFocus label={`Add enhancement to count ${c.n}`} placeholder="+ Enhancement: 12022.53, gang, GBI"
-          search={q => searchEnhancements(q, charged, c.enhancements.map(e => e.catalogId))} itemKey={d => d.id} onAdd={d => set({ enhancements: [...c.enhancements, newEnhancement(d)] })}
-          render={d => <><b>{cite(d.id)}</b> {offenseById.get(d.id)!.desc} <span className="muted">{termText(d.term)}{appliesTo(d, charged) ? '' : ' · not listed for this charge'}</span></>}
-          empty={q => (/667(a|\(a|\.5)/.test(q) ? 'Add this under Priors.' : `No enhancement matches "${q}".`)} /></td></tr>)}
-    </>
+        <div className="under">
+          {adding ? <Combo<EnhancementDef> openOnFocus autoFocus onLeave={() => setAdding(false)} label={`Add enhancement to count ${c.n}`} placeholder="12022.53, gang, GBI"
+            search={q => searchEnhancements(q, charged, c.enhancements.map(e => e.catalogId))} itemKey={d => d.id} onAdd={d => set({ enhancements: [...c.enhancements, newEnhancement(d)] })}
+            render={d => <><b>{cite(d.id)}</b> <span>{offenseById.get(d.id)!.desc}</span> <span className="muted">{termText(d.term)}{appliesTo(d, charged) ? '' : ', not listed for this charge'}</span></>}
+            empty={q => (/667(a|\(a|\.5)/.test(q) ? 'Add this under Priors.' : `No enhancement matches "${q}".`)} />
+            : <button className="quiet add-enh" aria-label={`Add enhancement to count ${c.n}`} onClick={() => setAdding(true)}><Icon name="plus" />Add enhancement</button>}
+        </div>)}
+    </li>
   );
 }
 
@@ -162,7 +169,7 @@ function Details({ c, s, r, charged, set, edit, proofRef }: { c: Count; s: Scena
   const proved = c.conditionalProved, notes = Object.entries(charged.notes);
   const conditional = ([['serious', 'serious', 'Serious felony'], ['violent', 'violent', 'Violent felony'], ['sexReg', 'sexreg', 'PC 290 registration']] as const).filter(([f]) => charged[f] === 'C');
   return (
-    <div className="details">
+    <div className="inset details">
       <div className="row">
         <label className="field narrow"><span>Count number</span><input type="number" min={1} value={c.n} onChange={e => { const n = Math.floor(+e.target.value); if (n >= 1) set({ n }); }} /></label>
         <Pick<Count['status']> label="Status" value={c.status} options={[['convicted', 'Convicted or assumed'], ['charged', 'Charged only'], ['dismissed', 'Dismissed']]} onChange={v => v && set({ status: v })} />
@@ -188,27 +195,27 @@ function EnhancementRow({ e, c, s, edit }: { e: EnhancementOnCount; c: Count; s:
   const locked = !upperAllowed(e.aggravatorBasis, s), tiers = t.kind === 'tiers' || t.kind === 'alternativeScheme' ? t.tiers : null;
   const at = `${cite(own.id)}, count ${c.n}`;
   return (
-    <tr className={e.status === 'imposed' ? 'enh' : 'enh off'}>
-      <td />
-      <td><span aria-hidden="true">↳ </span><b>{cite(own.id)}</b> {offenseById.get(own.id)!.desc}
+    <li className={e.status === 'imposed' ? 'line-item enh' : 'line-item enh off'}>
+      <div className="what"><b>{cite(own.id)}</b> <span className="desc">{offenseById.get(own.id)!.desc}</span>
         {own.ifProved && <Check checked={!!e.factProved} title={own.ifProved.serious ?? own.ifProved.violent} onChange={on => set({ factProved: on || undefined })}>{own.ifProved.label}</Check>}
         {lower.length > 0 && <Pick label="Step down to a lesser enhancement" value={e.stepDownTo ?? ''} options={[['', 'No'], ...lower.map(id => [id, `${cite(id)}: ${termText(enhancementById.get(id)!.term)}`] as const)]} onChange={v => set({ stepDownTo: v || undefined, choice: 'mid', tier: undefined })} />}
-      </td>
-      <td />
-      <td>
-        {t.kind === 'triad' && <TermPicker label={`Term, ${at}`} terms={{ low: `${t.low / 12}y`, mid: `${t.mid / 12}y`, up: `${t.up / 12}y` }} value={e.choice === 'up' && locked ? 'mid' : e.choice ?? 'mid'} locked={locked}
-          onPick={choice => set({ choice })} onLocked={() => { setShowProof(true); requestAnimationFrame(() => proof.current?.focus()); }} />}
-        {tiers && <Pick hidden label={`Term, ${at}`} value={e.tier === undefined ? '' : `${e.tier}`} options={[['', 'Choose a term…'], ...tiers.map((x, i) => [`${i}`, `${x.label}${x.months ? `: ${x.months / 12} years` : x.minYears && !x.label.includes('to life') ? `: ${x.minYears} to life` : ''}`] as const)]} onChange={v => set({ tier: v === '' ? undefined : +v })} />}
-        {t.kind === 'perVictim' && <label className="days"><input type="number" min={1} max={t.max} aria-label={`Victims, ${at}`} value={e.victims ?? 1} onChange={x => set({ victims: Math.max(1, Math.floor(+x.target.value || 1)) })} /> victims</label>}
-        {(t.kind === 'fixed' || t.kind === 'fixedIndeterminate') && termText(t)}
-        {t.kind === 'triad' && (showProof || (e.aggravatorBasis && e.aggravatorBasis !== 'none')) && <Proof label="How the facts were proved" value={e.aggravatorBasis ?? 'none'} s={s} edit={edit} selectRef={proof} onChange={aggravatorBasis => set({ aggravatorBasis })} />}
-      </td>
-      <td colSpan={2}><Pick<EnhancementOnCount['status']> hidden label={`Status, ${at}`} value={e.status} options={[['imposed', 'Imposed'], ['punishment_struck', 'Punishment struck'], ['dismissed', 'Dismissed'], ['stayed', 'Stayed']]} onChange={v => v && set({ status: v })} /></td>
-      <td className="actions"><button className="link danger" aria-label={`Remove ${at}`} onClick={() => edit(patchCount(s, c.id, { enhancements: c.enhancements.filter(x => x.id !== e.id) }), `Removed ${at}.`)}>Remove</button></td>
-    </tr>
+      </div>
+      <div className="controls">
+        <div className="pick">
+          {t.kind === 'triad' && <TermPicker label={`Term, ${at}`} terms={{ low: `${t.low / 12}y`, mid: `${t.mid / 12}y`, up: `${t.up / 12}y` }} value={e.choice === 'up' && locked ? 'mid' : e.choice ?? 'mid'} locked={locked}
+            onPick={choice => set({ choice })} onLocked={() => { setShowProof(true); requestAnimationFrame(() => proof.current?.focus()); }} />}
+          {tiers && <Pick hidden label={`Term, ${at}`} value={e.tier === undefined ? '' : `${e.tier}`} options={[['', 'Choose a term…'], ...tiers.map((x, i) => [`${i}`, `${x.label}${x.months ? `: ${x.months / 12} years` : x.minYears && !x.label.includes('to life') ? `: ${x.minYears} to life` : ''}`] as const)]} onChange={v => set({ tier: v === '' ? undefined : +v })} />}
+          {t.kind === 'perVictim' && <label className="days"><input type="number" min={1} max={t.max} aria-label={`Victims, ${at}`} value={e.victims ?? 1} onChange={x => set({ victims: Math.max(1, Math.floor(+x.target.value || 1)) })} /> victims</label>}
+          {(t.kind === 'fixed' || t.kind === 'fixedIndeterminate') && <span className="fixed">{termText(t)}</span>}
+          {t.kind === 'triad' && (showProof || (e.aggravatorBasis && e.aggravatorBasis !== 'none')) && <Proof label="How the facts were proved" value={e.aggravatorBasis ?? 'none'} s={s} edit={edit} selectRef={proof} onChange={aggravatorBasis => set({ aggravatorBasis })} />}
+        </div>
+        <div className="runs"><Pick<EnhancementOnCount['status']> hidden label={`Status, ${at}`} value={e.status} options={[['imposed', 'Imposed'], ['punishment_struck', 'Punishment struck'], ['dismissed', 'Dismissed'], ['stayed', 'Stayed']]} onChange={v => v && set({ status: v })} /></div>
+      </div>
+      <div className="acts"><button className="icon-button" title="Remove enhancement" aria-label={`Remove ${at}`} onClick={() => edit(patchCount(s, c.id, { enhancements: c.enhancements.filter(x => x.id !== e.id) }), `Removed ${at}.`)}><Icon name="trash" /></button></div>
+    </li>
   );
 }
 
 const LEVEL = { block: 'Left out', warn: 'Check', info: 'Note' } as const;
 export const Warnings = ({ list }: { list: Warning[] }) => (
-  <ul className="warnings">{list.map((w, i) => <Fragment key={i}><li className={w.level}><b>{LEVEL[w.level]}:</b> {w.text}{w.cite && <cite>{w.cite}</cite>}</li></Fragment>)}</ul>);
+  <ul className="warnings">{list.map((w, i) => <li key={i} className={w.level}><b>{LEVEL[w.level]}:</b> {w.text}{w.cite && <cite>{w.cite}</cite>}</li>)}</ul>);

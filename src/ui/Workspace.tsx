@@ -6,13 +6,17 @@ import { activeScenario, addScenario, cloneScenario, putScenario, removeScenario
 import { store } from '../store/store';
 import { Charges, Warnings } from './Charges';
 import { Dialog, Field } from './Dialog';
+import { Icon } from './icons';
 import { Summary } from './Summary';
 import { Tools } from './Tools';
+import { totalText } from './why';
 
 type Ask = 'new' | 'clone' | 'rename' | 'delete' | null;
 
 export function Workspace({ c }: { c: Case }) {
   const s = activeScenario(c), result = useMemo(() => calculate(s), [s]);
+  // Every scenario's total sits on its tab, so offers can be compared without switching.
+  const totals = useMemo(() => new Map(c.scenarios.map(x => [x.id, totalText(calculate(x))])), [c.scenarios]);
   const [undo, setUndo] = useState<{ text: string; before: Scenario } | null>(null), [ask, setAsk] = useState<Ask>(null);
   const save = (next: Case) => void store.put(next);
   /** Every change saves and recalculates at once. A removal can be undone until the next change. */
@@ -23,27 +27,32 @@ export function Workspace({ c }: { c: Case }) {
 
   return (
     <main className="page wide">
-      <div className="bar">
-        <button onClick={() => { location.hash = ''; }}>‹ Cases</button>
-        <h1>{caseName(c)} <span className="muted small">{[c.caseNo, c.status].filter(Boolean).join(' · ')}</span></h1>
-        <label className="scenario"><span>Scenario</span>
-          <select value={s.id} onChange={e => go({ ...c, activeScenarioId: e.target.value })}>{c.scenarios.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-        <button onClick={() => setAsk('clone')}>Clone</button>
-        <button onClick={() => setAsk('new')}>New</button>
-        <button onClick={() => setAsk('rename')}>Rename</button>
-        <button className="danger" disabled={c.scenarios.length < 2} title={c.scenarios.length < 2 ? 'A case needs at least one scenario' : undefined} onClick={() => setAsk('delete')}>Delete</button>
+      <header className="top">
+        <a className="back" href="#"><Icon name="left" />Cases</a>
+        <h1>{caseName(c)}</h1>
+        <span className="muted">{[c.caseNo, c.status].filter(Boolean).join(' · ')}</span>
+      </header>
+      <div className="scenarios">
+        <div className="tabs" role="group" aria-label="Scenarios">{c.scenarios.map(x => (
+          <button key={x.id} aria-pressed={x.id === s.id} onClick={() => go({ ...c, activeScenarioId: x.id })}><span>{x.name}</span><small>{totals.get(x.id)}</small></button>))}</div>
+        <div className="scenario-acts">
+          <button className="quiet" onClick={() => setAsk('clone')}>Clone</button>
+          <button className="quiet" onClick={() => setAsk('new')}>New</button>
+          <button className="quiet" onClick={() => setAsk('rename')}>Rename</button>
+          <button className="quiet" disabled={c.scenarios.length < 2} title={c.scenarios.length < 2 ? 'A case needs at least one scenario' : undefined} onClick={() => setAsk('delete')}>Delete</button>
+        </div>
       </div>
       <div className="workspace">
         {/* Keyed so open panels don't carry over to another scenario. */}
-        <div key={s.id}>
+        <div key={s.id} className="sheet">
           <p className="undo" role="status">{undo && <>{undo.text} <button className="link" onClick={() => edit(undo.before)}>Undo</button></>}</p>
-          <details open className="section"><summary><h2>Charges</h2></summary><Charges s={s} result={result} edit={edit} /></details>
+          <details open className="section"><summary><h2>Charges</h2><Icon name="down" /></summary><Charges s={s} result={result} edit={edit} /></details>
           {(general.length > 0 || result.banner1385) && (
             <div className="banner">
               {general.length > 0 && <Warnings list={general} />}
               {result.banner1385 && <p><b>PC 1385(c):</b> {result.banner1385}</p>}
             </div>)}
-          <details open className="section"><summary><h2>Tools &amp; Settings</h2></summary><Tools s={s} result={result} edit={edit} /></details>
+          <details open className="section"><summary><h2>Tools &amp; Settings</h2><Icon name="down" /></summary><Tools s={s} result={result} edit={edit} /></details>
         </div>
         <Summary result={result} />
       </div>

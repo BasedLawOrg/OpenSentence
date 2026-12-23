@@ -1,5 +1,5 @@
 import type { CountResult, LifeTerm, Result } from '../engine/calculate';
-import { addTerms, fmtTerm, isZero } from '../engine/terms';
+import { addTerms, compareTerms, fmtTerm, isZero } from '../engine/terms';
 import type { Step, StepPart, Term } from '../engine/types';
 
 /** "5y 4m", without the month count. */
@@ -18,9 +18,9 @@ export function lifeSummary(ls: LifeTerm[]): string {
 
 export const PLACE = { state_prison: 'State prison', county_jail_1170h: 'County jail, PC 1170(h)', county_jail_misdemeanor: 'County jail', none: '—' } as const;
 export const ROLE: Record<CountResult['role'], { badge: string; name: string }> = {
-  principal: { badge: 'P', name: 'Principal term' }, subordinate: { badge: 'S', name: 'Subordinate term' }, full_term: { badge: 'Full', name: 'Full consecutive term' },
-  concurrent: { badge: 'CC', name: 'Concurrent' }, stayed: { badge: '654', name: 'Stayed under PC 654' }, indeterminate: { badge: 'Life', name: 'Indeterminate term' },
-  misdemeanor: { badge: 'M', name: 'Misdemeanor' }, unresolved: { badge: '?', name: 'Needs your input' }, not_convicted: { badge: '–', name: 'Not a conviction' },
+  principal: { badge: 'Principal', name: 'Principal term' }, subordinate: { badge: 'Subordinate', name: 'Subordinate term' }, full_term: { badge: 'Full term', name: 'Full consecutive term' },
+  concurrent: { badge: 'Concurrent', name: 'Concurrent' }, stayed: { badge: 'PC 654', name: 'Stayed under PC 654' }, indeterminate: { badge: 'Life', name: 'Indeterminate term' },
+  misdemeanor: { badge: 'Misdemeanor', name: 'Misdemeanor' }, unresolved: { badge: 'Needs input', name: 'Needs your input' }, not_convicted: { badge: 'Not counted', name: 'Not a conviction' },
 };
 
 /** The live term shown on a count's row. */
@@ -39,6 +39,14 @@ export function countTerm(r: CountResult, res: Result): string {
     case 'stayed': return 'Stayed';
     default: return '—';
   }
+}
+
+/** The parts of the consecutive total, for the bar. Empty when a longer concurrent term controls, because the parts don't make up that total. */
+export function totalParts(r: Result): { id: string; days: number }[] {
+  if (compareTerms(r.aggregate, r.determinate) !== 0) return [];
+  const all: [string, Term][] = [['principal-base', r.principalBase], ['principal-enh', r.principalEnhancements], ['subordinate', r.subordinates],
+    ['full', r.fullTerm], ['on-life', r.onLifeCounts], ['status', r.statusEnhancements]];
+  return all.filter(([, t]) => !isZero(t)).map(([id, t]) => ({ id, days: t.months * 30 + t.days }));
 }
 
 export interface Line { id: string; label: string; value: string; steps: Step[]; strong?: boolean }
