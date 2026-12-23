@@ -537,7 +537,7 @@ All of these use synthetic names. The numbers follow the rules in §5. If a test
 11. **15% rounding.** 101 actual days, violent count → conduct **15**.
 12. **Misdemeanor cap.** A "1-365 DA JAIL" row → **364 days** (PC 18.5).
 13. **SB 567 lock.** Upper is not selectable with `upperBasis: 'none'`. It is selectable with `'jury'`. `'certified_record_fact_of_conviction'` with a 4.421(b)(2) factor stays locked.
-14. **Stacking.** 12022.53(d) plus 12022.7(a) on one count → a blocking warning (12022.53(f)). 12022.5(a) plus 12022.7(a) → allowed.
+14. **Stacking.** 12022.53(d) plus 12022.7(a) on one count → a warning (12022.53(f)); the total is still computed with both terms. 12022.5(a) plus 12022.7(a) → allowed.
 15. **12022.7(g).** 12022.7(a) on completed 192(a) → blocked. On 664/192(a) → allowed (*Ackerman*).
 16. **Alternative scheme.** 288(b)(1) with 667.61 at 25-to-life → the count's term is **25-to-life**, *not* a triad plus life; no 1385(c) banner for it.
 17. **667(a) once, for a determinate sentence.** 1 strike prior (serious, 667(a) alleged). Two current serious counts, CS.

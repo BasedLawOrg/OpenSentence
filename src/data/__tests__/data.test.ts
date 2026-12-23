@@ -69,6 +69,20 @@ describe('statute text keys', () => {
 });
 
 describe('enhancement catalog', () => {
+  it("carries the attorney's 2026-12-23 answers", () => {
+    const e = (id: string) => enhancementById.get(id)!;
+    expect(e('pc-enh-12022_c').prison).toBe('PC 12022(c)(2)');
+    expect(e('pc-enh-186_22_b_1_A')).toMatchObject({ serious: 'PC 1192.7(c)(28)', noBootstrap: true });
+    expect(e('pc-enh-186_22_b_1_A').violent).toBeUndefined();
+    expect(e('pc-enh-186_22_b_4').minimumGreaterOf).toBeTruthy();
+    expect(e('pc-enh-12022_53_e_1').violent && e('pc-enh-12022_53_e_1').serious).toBeTruthy();
+    expect(e('pc-enh-12022_3_a').violent).toBeUndefined();
+    expect(e('pc-enh-12022_3_a').ifProved?.violent).toBe('PC 667.5(c)(8)');
+    expect(e('pc-enh-12022_95').serious).toBeUndefined();
+    expect(e('pc-enh-12022_95').ifProved?.serious).toBe('PC 1192.7(c)(8)');
+    expect([e('pc-enh-667_51_a').scope, e('pc-enh-12022_1_b').scope]).toEqual(['status', 'status']);
+    expect(ENHANCEMENTS.filter(x => x.needsReview).map(x => x.id)).toEqual(['pc-enh-186_22_b_1_A']);
+  });
   it('has exactly one entry per Open P.C. enhancement row', () => {
     expect(ENHANCEMENTS.map(e => e.id).sort()).toEqual(OFFENSES.filter(o => o.severity === 'E').map(o => o.id).sort());
     expect(enhancementById.size).toBe(ENHANCEMENTS.length);

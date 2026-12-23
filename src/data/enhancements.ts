@@ -22,6 +22,14 @@ export interface EnhancementDef {
   /** Citation, when the finding itself makes the count serious (PC 1192.7(c)) or violent (PC 667.5(c)). */
   serious?: string;
   violent?: string;
+  /** A checkbox fact. The count gets this status only when it is ticked. */
+  ifProved?: { label: string; serious?: string; violent?: string; requires?: string[] };
+  /** The serious status can't be used to meet another gang term's requiresClass on the same count. */
+  noBootstrap?: true;
+  /** Indeterminate minimum is the greater of the tier and the determinate term with its enhancements. */
+  minimumGreaterOf?: string;
+  /** Always shown when the enhancement is used. */
+  note?: string;
   /** Offenses it can attach to, as "CODE section"; a listed section covers its subdivisions. */
   requires?: string[];
   requiresClass?: 'serious' | 'violent';
@@ -50,7 +58,8 @@ const LIST_6679C = ['PC 203', 'PC 205', 'PC 207', 'PC 209', 'PC 209.5', 'PC 211'
   'PC 289(a)', 'PC 459', 'PC 460(a)'];
 const LIST_66761C = [...LIST_6679C.filter(s => !/^PC (203|205|207|209|209\.5|211|215|459|460\(a\))$/.test(s)), 'PC 288(a)', 'PC 288(b)', 'PC 288.5'];
 const LIST_120223 = ['PC 220', 'PC 261', 'PC 262', 'PC 264.1', 'PC 286', 'PC 287', 'PC 288a', 'PC 288', 'PC 289'];
-const GANG_REVIEW = 'PC 1192.7(c)(28) makes "any felony offense, which would also constitute a felony violation of Section 186.22" serious (see People v. Briceno (2004) 34 Cal.4th 451, cite not yet verified). The plan does not list it. Should this finding make the count serious?';
+const GANG_REVIEW = 'The attorney decided that this finding makes the count serious under PC 1192.7(c)(28), but cannot by itself trigger the (b)(1)(B) term. That relies on People v. Briceno (2004) 34 Cal.4th 451, which has not been verified yet.';
+const GANG_VIOLENT = { label: 'Extortion or witness threat that would be a felony violation of PC 186.22', violent: 'PC 667.5(c)(19), (20)', requires: ['PC 518', 'PC 136.1'] };
 
 export const ENHANCEMENTS: EnhancementDef[] = [
   // Weapons
@@ -66,12 +75,13 @@ export const ENHANCEMENTS: EnhancementDef[] = [
   { id: 'pc-enh-12022_53_c', term: fixed(20), ...GUN_53, requires: LIST_53A, requiresNote: NOTE_53A, calcrim: ['3148'] },
   { id: 'pc-enh-12022_53_d', term: { kind: 'fixedIndeterminate', minYears: 25 }, ...GUN_53,
     requires: [...LIST_53A, 'PC 246', 'PC 26100(c)', 'PC 26100(d)'], requiresNote: NOTE_53A, calcrim: ['3149'] },
-  { id: 'pc-enh-12022_53_e_1', scope: 'conduct', stacking: 'weapon', requires: LIST_53A, requiresNote: NOTE_53A, calcrim: ['1402'],
+  { id: 'pc-enh-12022_53_e_1', ...GUN_53, requires: LIST_53A, requiresNote: NOTE_53A, calcrim: ['1402'],
     term: { kind: 'tiers', tiers: [{ label: '(b) use', months: 120 }, { label: '(c) discharge', months: 240 }, { label: '(d) discharge causing GBI or death', minYears: 25 }] },
-    needsReview: 'Vicarious: another principal used the gun. PC 667.5(c)(22) and 1192.7(c)(40) say "any violation of Section 12022.53". Does an (e)(1) finding make this defendant\'s count violent and serious?' },
+    note: 'Vicarious finding: another principal used the gun. The count is treated as violent and serious because the statutes say "any violation of Section 12022.53".' },
   { id: 'pc-enh-12022_55', term: triad(5, 6, 10), ...GUN_USE, calcrim: ['3250'] },
   { id: 'pc-enh-12022_3_a', term: triad(3, 4, 10), scope: 'conduct', stacking: 'weapon', requires: LIST_120223, calcrim: ['3145', '3146'],
-    needsReview: 'Covers a firearm or a deadly weapon, but PC 667.5(c)(8) makes the count violent only for firearm use. Suggest a "firearm" checkbox on the count. PC 288 and 289 are in 12022.3 in full; PC 220 only for a specified sexual offense.' },
+    serious: 'PC 1192.7(c)(8), (23)', ifProved: { label: 'The weapon was a firearm', violent: 'PC 667.5(c)(8)' },
+    requiresNote: 'PC 220 only for a specified sexual offense.' },
   { id: 'pc-enh-12022_3_b', term: triad(1, 2, 5), scope: 'conduct', stacking: 'weapon', requires: LIST_120223, calcrim: ['3130', '3131'] },
 
   // Great bodily injury
@@ -85,17 +95,18 @@ export const ENHANCEMENTS: EnhancementDef[] = [
     requiresNote: 'PC 220 only for a specified sexual offense; PC 286, 287 and former 288a only when by force, violence, duress, menace or fear.' },
   { id: 'pc-enh-12022_9_a', term: fixed(5), ...GBI, calcrim: ['3250'] },
   { id: 'pc-enh-12022_95', term: fixed(4), scope: 'conduct', requires: ['PC 273a'], calcrim: ['3250'],
-    needsReview: 'Not a 12022.7 finding, so it is not marked serious or violent, and it is not in the GBI stacking group. Confirm.' },
+    ifProved: { label: 'Defendant personally inflicted great bodily injury', serious: 'PC 1192.7(c)(8)' } },
   { id: 'vc-enh-23558', term: { kind: 'perVictim', months: 12, max: 3 }, scope: 'conduct', requires: ['VC 23153', 'PC 191.5', 'PC 192.5(a)'], calcrim: ['3250'] },
 
   // Gang and hate crime
-  { id: 'pc-enh-186_22_b_1_A', term: triad(2, 3, 4), scope: 'conduct', calcrim: ['1401'], needsReview: GANG_REVIEW },
+  { id: 'pc-enh-186_22_b_1_A', term: triad(2, 3, 4), scope: 'conduct', calcrim: ['1401'],
+    serious: 'PC 1192.7(c)(28)', noBootstrap: true, ifProved: GANG_VIOLENT, needsReview: GANG_REVIEW },
   { id: 'pc-enh-186_22_b_1_B', term: fixed(5), scope: 'conduct', requiresClass: 'serious', calcrim: ['1401'] },
   { id: 'pc-enh-186_22_b_1_C', term: fixed(10), scope: 'conduct', requiresClass: 'violent', calcrim: ['1401'] },
   { id: 'pc-enh-186_22_b_4', scope: 'conduct', calcrim: ['1401'],
     term: { kind: 'alternativeScheme', tiers: [{ label: 'Home-invasion robbery, carjacking, PC 246, PC 12022.55', minYears: 15 }, { label: 'Extortion (PC 519), witness threats (PC 136.1)', minYears: 7 }] },
     requires: ['PC 211', 'PC 213(a)(1)(A)', 'PC 215', 'PC 246', 'PC 518', 'PC 136.1'],
-    needsReview: 'PC 186.22(b)(4)(A) sets the minimum at the GREATER of 15/7 years or the determinate term with its enhancements. The plan gives only 15 or 7.' },
+    ifProved: GANG_VIOLENT, minimumGreaterOf: 'PC 186.22(b)(4)(A)' },
   { id: 'pc-enh-422_75_a', term: triad(1, 2, 3), scope: 'conduct', calcrim: ['1354'] },
   { id: 'pc-enh-422_75_b', term: triad(2, 3, 4), scope: 'conduct', calcrim: ['1354'] },
 
@@ -117,17 +128,16 @@ export const ENHANCEMENTS: EnhancementDef[] = [
   { id: 'pc-enh-667_5_a', term: { kind: 'perPrior', months: 36 }, scope: 'status', requiresClass: 'violent', calcrim: ['3102', '3100', '3101'] },
   { id: 'pc-enh-667_5_b', term: { kind: 'perPrior', months: 12 }, scope: 'status', calcrim: ['3102', '3100', '3101'] },
   { id: 'pc-enh-667_51_a', term: fixed(5), scope: 'status', requires: ['PC 288', 'PC 288.5'], calcrim: ['3100', '3101'],
-    needsReview: 'New upstream row. Is it added once to the total (status) or to each PC 288/288.5 count? With two or more priors, PC 667.51(c) sets 15 to life instead, which has no row.' },
+    note: 'With two or more priors, PC 667.51(c) sets 15 to life instead, which has no Open P.C. row.' },
   { id: 'pc-enh-12022_1_b', term: fixed(2), scope: 'status', calcrim: ['3250'],
-    needsReview: 'Treated as a status enhancement, added once at full length. Confirm. If sentencing here comes before the primary offense, the statute stays it (PC 12022.1(d)).' },
+    note: 'If sentencing here comes before the primary offense, the statute stays this term (PC 12022.1(d)).' },
 
   // Alternative schemes
   { id: 'pc-enh-667_61', scope: 'conduct', requires: LIST_66761C, calcrim: ['3175', '3176', '3177', '3178', '3179', '3180', '3181', '3182', '3183'],
     term: { kind: 'alternativeScheme', tiers: [
       { label: '15 to life: one (e) circumstance (b)', minYears: 15 },
       { label: '25 to life: one (d) or two (e) circumstances (a), or a minor victim (j)(2), (m)', minYears: 25 },
-      { label: 'Life without parole: minor victim (j)(1), (l)', lwop: true }] },
-    needsReview: 'The plan lists 15 and 25 to life. PC 667.61(j)(1) and (l) also set life without parole for minor victims, so that tier was added.' },
+      { label: 'Life without parole: minor victim (j)(1), (l)', lwop: true }] } },
   { id: 'pc-enh-667_e_1', scope: 'status', term: { kind: 'alternativeScheme', handledBy: 'strikes', tiers: [] }, calcrim: ['3100', '3101'] },
   { id: 'pc-enh-667_e_2', scope: 'status', term: { kind: 'alternativeScheme', handledBy: 'strikes', tiers: [] }, calcrim: ['3100', '3101'] },
 ];
