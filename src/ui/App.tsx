@@ -1,19 +1,37 @@
-import { CALCRIM_META } from '../data/calcrim';
-import { ENHANCEMENTS } from '../data/enhancements';
-import { OFFENSES, OPENPC_META } from '../data/openpc';
+import { useEffect, useSyncExternalStore } from 'react';
+import { caseName } from '../store/cases';
+import { atRisk, useStore } from '../store/store';
+import { CaseList } from './CaseList';
+import './styles.css';
 
-/** Phase 0 placeholder: shows that the data loads. The case list replaces it in Phase 2. */
+const onHash = (f: () => void) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); };
+
 export function App() {
+  const s = useStore();
+  const hash = useSyncExternalStore(onHash, () => location.hash);
+  const risk = atRisk(s);
+  useEffect(() => {
+    if (!risk) return;
+    const stop = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', stop);
+    return () => removeEventListener('beforeunload', stop);
+  }, [risk]);
+  if (!s.ready) return null;
+
+  const id = /^#\/case\/(.+)$/.exec(hash)?.[1], current = s.cases.find(c => c.id === id);
   return (
-    <main style={{ font: '16px/1.5 system-ui', maxWidth: 640, margin: '3rem auto', padding: '0 1rem' }}>
-      <h1>OpenSentence</h1>
-      <p>Data loaded. The calculator is not built yet.</p>
-      <ul>
-        <li>{OFFENSES.length.toLocaleString()} Open P.C. rows (data of {OPENPC_META.generated})</li>
-        <li>{ENHANCEMENTS.length} enhancements</li>
-        <li>{CALCRIM_META.count} CALCRIM instructions</li>
-      </ul>
-      <p><small>{CALCRIM_META.credit}</small></p>
-    </main>
+    <>
+      {(!s.persistent || s.saveFailed) && (
+        <div className="page" style={{ paddingBottom: 0 }}><div className="banner" role="alert">
+          <strong>{s.persistent ? 'A change could not be saved' : 'Storage unavailable'} — export before closing.</strong>
+        </div></div>)}
+      {current ? (
+        <main className="page">
+          <div className="bar"><button onClick={() => { location.hash = ''; }}>‹ Cases</button><h1>{caseName(current)}</h1></div>
+          <p className="muted">{[current.caseNo, current.status].filter(Boolean).join(' · ')}</p>
+          <p>The charges workspace comes in Phase 3.</p>
+        </main>
+      ) : <CaseList cases={s.cases} persistent={s.persistent} />}
+    </>
   );
 }
