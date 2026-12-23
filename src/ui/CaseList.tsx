@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { version } from '../../package.json';
 import { CALCRIM_META } from '../data/calcrim';
 import { OPENPC_META } from '../data/openpc';
 import type { Case } from '../engine/types';
@@ -22,7 +23,7 @@ export function CaseList({ cases, persistent }: { cases: Case[]; persistent: boo
     <main className="page">
       <header className="top"><span className="wordmark">OpenSentence</span></header>
       <div className="bar cases-bar">
-        <h1>Cases</h1>
+        <h1 tabIndex={-1}>Cases</h1>
         <div className="combo"><Icon name="search" /><input type="search" aria-label="Search by name or case number" placeholder="Search name or case number" value={query} onChange={e => setQuery(e.target.value)} /></div>
         <button className="primary" onClick={() => show({ kind: 'add' })}><Icon name="plus" />Add case</button>
       </div>
@@ -50,7 +51,7 @@ export function CaseList({ cases, persistent }: { cases: Case[]; persistent: boo
               </td>
             </tr>))}</tbody>
         </table></div>
-      ) : <div className="card empty">{cases.length ? <h3>No case matches "{query}"</h3> : <><h3>No cases yet</h3><p>Add a case, or import an export file.</p></>}</div>}
+      ) : <div className="card empty">{cases.length ? <h2>No case matches "{query}"</h2> : <><h2>No cases yet</h2><p>Add a case, or import an export file.</p></>}</div>}
 
       <footer>
         <button disabled={!cases.length} onClick={() => show({ kind: 'export' })}>Export</button>
@@ -62,7 +63,7 @@ export function CaseList({ cases, persistent }: { cases: Case[]; persistent: boo
         }} />
       </footer>
       <p role="status" className="small">{message}</p>
-      <p className="muted small">Estimates only. Verify against current law. Open P.C. data of {OPENPC_META.generated}. {CALCRIM_META.credit}</p>
+      <p className="muted small">Estimates only. Verify against current law. Open P.C. data of {OPENPC_META.generated}, © Open P.C. contributors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. {CALCRIM_META.credit} OpenSentence {version}.</p>
 
       {open?.kind === 'add' && <CaseDialog onClose={close} />}
       {open?.kind === 'edit' && <CaseDialog existing={open.target} onClose={close} />}

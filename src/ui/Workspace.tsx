@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { calculate } from '../engine/calculate';
 import type { Case, Scenario } from '../engine/types';
 import { caseName, newScenario } from '../store/cases';
@@ -31,22 +31,26 @@ export function Workspace({ c }: { c: Case }) {
   const save = (next: Case) => void store.put(next);
   /** Every change saves and recalculates at once. A removal can be undone until the next change. */
   const edit = (next: Scenario, removed?: string) => { setUndo(removed ? { text: removed, before: s } : null); save(putScenario(c, next)); };
+  // The button that was pressed goes away with the row, so focus moves to the notice, just before Undo.
+  const notice = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (undo) notice.current?.focus({ preventScroll: true }); }, [undo]);
+  const endUndo = (f: () => void) => { notice.current?.focus({ preventScroll: true }); f(); };
   const go = (next: Case) => { setUndo(null); save(next); };
-  const [report, setReport] = useState<ReportOptions | null>(null), scroll = useRef(0);
+  const [report, setReport] = useState<ReportOptions | null>(null), scroll = useRef(0), opener = useRef<HTMLButtonElement>(null);
   const [view, setView] = useState<View | null>(null);
   // A warning that belongs to a lower section shows there; the rest go under the charges.
   const inSection = (codes: string[]) => result.warnings.filter(w => codes.includes(w.code));
   const general = result.warnings.filter(w => !w.countId && !CUSTODY.includes(w.code) && !RELEASE.includes(w.code));
 
   return (<>
-    {report && <Report c={c} options={report} onClose={() => { setReport(null); requestAnimationFrame(() => scrollTo(0, scroll.current)); }} />}
+    {report && <Report c={c} options={report} onClose={() => { setReport(null); requestAnimationFrame(() => { scrollTo(0, scroll.current); opener.current?.focus({ preventScroll: true }); }); }} />}
     {/* Hidden, not removed, so open sections are as you left them. */}
     <main className="page wide" hidden={!!report}>
       <header className="top">
         <a className="back" href="#"><Icon name="left" />Cases</a>
-        <h1>{caseName(c)}</h1>
+        <h1 tabIndex={-1}>{caseName(c)}</h1>
         <span className="muted">{[c.caseNo, c.status].filter(Boolean).join(' · ')}</span>
-        <button className="primary report-button" onClick={() => setAsk('report')}>Create reports</button>
+        <button ref={opener} className="primary report-button" onClick={() => setAsk('report')}>Create reports</button>
       </header>
       <div className="scenarios">
         <div className="tabs" role="group" aria-label="Scenarios">{c.scenarios.map(x => (
@@ -61,7 +65,7 @@ export function Workspace({ c }: { c: Case }) {
       <div className="workspace">
         {/* Keyed so open panels don't carry over to another scenario. */}
         <div key={s.id} className="sheet">
-          <p className="undo" role="status">{undo && <>{undo.text} <button className="link" onClick={() => edit(undo.before)}>Undo</button><button className="link" onClick={() => setUndo(null)}>Dismiss</button></>}</p>
+          <p className="undo" role="status" ref={notice} tabIndex={-1}>{undo && <>{undo.text} <button className="link" onClick={() => endUndo(() => edit(undo.before))}>Undo</button><button className="link" onClick={() => endUndo(() => setUndo(null))}>Dismiss</button></>}</p>
           <details open className="section"><summary><h2>Charges</h2><Icon name="down" /></summary><Charges s={s} result={result} edit={edit} show={setView} /></details>
           {(general.length > 0 || result.banner1385) && (
             <div className="banner">

@@ -28,6 +28,8 @@ export function Report({ c, options, onClose }: { c: Case; options: ReportOption
   const [texts, setTexts] = useState<Record<string, string> | null>(null), [failed, setFailed] = useState(false), head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (needsTexts) loadTexts().then(setTexts, () => setFailed(true)); }, [needsTexts]);
   useEffect(() => { scrollTo(0, 0); head.current?.focus({ preventScroll: true }); }, []);
+  // The title is the suggested name of the PDF.
+  useEffect(() => { const before = document.title; document.title = 'Sentencing report'; return () => { document.title = before; }; }, []);
   const wait = needsTexts && !texts, source = useRef<HTMLDivElement>(null), pages = useRef<HTMLDivElement>(null), [count, setCount] = useState(0);
   useLayoutEffect(() => { if (!wait) setCount(paginate(source.current!, pages.current!)); }, [wait, c, options]);
   return (

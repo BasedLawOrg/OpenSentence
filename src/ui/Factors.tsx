@@ -23,7 +23,7 @@ export function Factors({ s, result, edit, show }: { s: Scenario; result: Result
               {f.calcrim && <button className="link" onClick={() => show({ num: f.calcrim! })}>CALCRIM {f.calcrim}</button>}
               {list === 'aggravating' && ticked && (
                 <div className="proof">
-                  <Pick<ProofBasis> label="How it was proved" value={proof} options={PROOF} onChange={v => edit(setFactorProof(s, f.id, v || 'none'))} />
+                  <Pick<ProofBasis> label="How it was proved" name={`How it was proved: ${f.text}`} value={proof} options={PROOF} onChange={v => edit(setFactorProof(s, f.id, v || 'none'))} />
                   {proof === 'certified_record_fact_of_conviction' && f.id !== BARE_PRIOR && <p className="caution small">A certified record proves only that a prior conviction exists, not this factor. <cite>People v. Wiley (2025) 17 Cal.5th 1069</cite></p>}
                 </div>)}
             </li>);

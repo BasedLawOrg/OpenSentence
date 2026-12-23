@@ -27,7 +27,7 @@ export function Tools({ s, result, edit }: { s: Scenario; result: Result; edit: 
           return (
             <li key={c.id}>
               <b>{name(c)}</b>
-              <div className="tool"><span>Reduce under PC 17(b)</span>{o.wobbler && o.severity === 'F' ? <Check checked={c.reduced17b} onChange={on => set(c, { reduced17b: on })}>Misdemeanor</Check> : <span className="muted fixed">Not a felony wobbler</span>}</div>
+              <div className="tool"><span>Reduce under PC 17(b)</span>{o.wobbler && o.severity === 'F' ? <Check name={`Misdemeanor, count ${c.n}`} checked={c.reduced17b} onChange={on => set(c, { reduced17b: on })}>Misdemeanor</Check> : <span className="muted fixed">Not a felony wobbler</span>}</div>
               <div className="tool"><span>Completed or attempt</span>{modes.length > 1 ? <Pick hidden label={`Attempt mode, count ${c.n}`} value={c.attempt} options={modes.map(m => [m, attemptName(o, m)] as const)} onChange={v => v && set(c, { attempt: v })} /> : <span className="muted fixed">{attemptName(o, c.attempt)}</span>}</div>
               <div className="tool"><span>PC 654 group</span><Pick hidden label={`PC 654 group, count ${c.n}`} value={c.group654 ?? ''} options={[['', 'None'], ...GROUPS.map(g => [g, `Group ${g}`] as const)]} onChange={v => set(c, { group654: v || undefined })} /></div>
             </li>);
@@ -46,7 +46,7 @@ export function Tools({ s, result, edit }: { s: Scenario; result: Result; edit: 
       {s.counts.length > 0 && strikes.length > 0 && (
         <fieldset><legend>Romero: dismiss a strike, count by count</legend>
           {strikes.map(p => (
-            <div key={p.id} className="checks"><b>{p.section}</b>
+            <div key={p.id} className="checks" role="group" aria-label={`Dismiss ${p.section}`}><b>{p.section}</b>
               <Check checked={s.counts.every(c => p.romeroCountIds.includes(c.id))} onChange={on => edit(setRomero(s, p.id, s.counts.map(c => c.id), on))}>All counts</Check>
               {s.counts.map(c => <Check key={c.id} checked={p.romeroCountIds.includes(c.id)} onChange={on => edit(setRomero(s, p.id, [c.id], on))}>{name(c)}</Check>)}
             </div>))}
@@ -62,7 +62,7 @@ export function Tools({ s, result, edit }: { s: Scenario; result: Result; edit: 
           {third.map(c => {
             const x = c.prop36Exceptions, put = (patch: Count['prop36Exceptions']) => set(c, { prop36Exceptions: { ...x, ...patch } });
             return (
-              <div key={c.id} className="checks"><b>{name(c)}</b>
+              <div key={c.id} className="checks" role="group" aria-label={name(c)}><b>{name(c)}</b>
                 <Check checked={!!x.drugQty} title="PC 1170.12(c)(2)(C)(i)" onChange={on => put({ drugQty: on })}>Drug quantity</Check>
                 <Check checked={!!x.sexOffense} title="PC 1170.12(c)(2)(C)(ii)" onChange={on => put({ sexOffense: on })}>Sex offense</Check>
                 <Check checked={!!x.armedOrGbiIntent} title="PC 1170.12(c)(2)(C)(iii)" onChange={on => put({ armedOrGbiIntent: on })}>Used or armed with a firearm or deadly weapon, or intended GBI</Check>

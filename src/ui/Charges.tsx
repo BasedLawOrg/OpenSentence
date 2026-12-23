@@ -56,7 +56,7 @@ export function Charges({ s, result, edit, show }: { s: Scenario; result: Result
           <span className="seg" role="group" aria-labelledby="strikes">
             {[0, 1, 2].map(n => <button key={n} type="button" aria-pressed={Math.min(strikes, 2) === n} onClick={() => { const next = setStrikeCount(s, n); if (next !== s) edit(next); setPriors(n > 0 || next.priors.length > 0); }}>{n === 2 ? '2+' : n}</button>)}
           </span>
-          <button className="quiet" aria-expanded={priors} aria-controls="priors" onClick={() => setPriors(!priors)}>Priors ({s.priors.length})<Icon name="down" /></button>
+          <button className="quiet" aria-expanded={priors} aria-controls={priors ? 'priors' : undefined} onClick={() => setPriors(!priors)}>Priors ({s.priors.length})<Icon name="down" /></button>
         </div>
       </div>
       {priors && <Priors s={s} edit={edit} />}
@@ -81,7 +81,7 @@ export function triadFor(c: Count, row: Offense): Record<TermChoice, string> | n
 }
 
 function CountRow({ c, s, r, result, edit, show, open, setOpen }: { c: Count; s: Scenario; r: CountResult; result: Result; edit: Edit; show: Show; open: boolean; setOpen: (v: boolean) => void }) {
-  const [why, setWhy] = useState(false), [adding, setAdding] = useState(false), proof = useRef<HTMLSelectElement>(null);
+  const [why, setWhy] = useState(false), [adding, setAdding] = useState(false), proof = useRef<HTMLSelectElement>(null), addButton = useRef<HTMLButtonElement>(null);
   const charged = offenseById.get(c.offenseId)!, set = (patch: Partial<Count>) => edit(patchCount(s, c.id, patch));
   const attempt = c.attempt !== 'none' && c.attempt !== 'builtin', name = `${charged.code} ${attempt ? '664/' : ''}${charged.section}`;
   const resolved = r.resolved, choice = resolved.kind === 'determinate' ? resolved.choice : null, triad = choice ? triadFor(c, charged) : null;
@@ -137,11 +137,11 @@ function CountRow({ c, s, r, result, edit, show, open, setOpen }: { c: Count; s:
       {c.enhancements.length > 0 && <ul className="enhancements" aria-label={`Enhancements on count ${c.n}`}>{c.enhancements.map(e => <EnhancementRow key={e.id} e={e} c={c} s={s} edit={edit} />)}</ul>}
       <div className="under">
         <div className="under-acts">
-          {(r.felony || c.enhancements.length > 0) && (adding ? <Combo<EnhancementDef> openOnFocus autoFocus onLeave={() => setAdding(false)} label={`Add enhancement to count ${c.n}`} placeholder="12022.53, gang, GBI"
+          {(r.felony || c.enhancements.length > 0) && (adding ? <Combo<EnhancementDef> openOnFocus autoFocus onLeave={escaped => { setAdding(false); if (escaped) setTimeout(() => addButton.current?.focus()); }} label={`Add enhancement to count ${c.n}`} placeholder="12022.53, gang, GBI"
             search={q => searchEnhancements(q, charged, c.enhancements.map(e => e.catalogId))} itemKey={d => d.id} onAdd={d => set({ enhancements: [...c.enhancements, newEnhancement(d)] })}
             render={d => <><b>{cite(d.id)}</b> <span>{offenseById.get(d.id)!.desc}</span> <span className="muted">{termText(d.term)}{appliesTo(d, charged) ? '' : ', not listed for this charge'}</span></>}
             empty={q => (/667(a|\(a|\.5)/.test(q) ? 'Add this under Priors.' : `No enhancement matches "${q}".`)} />
-            : <button className="quiet add-enh" aria-label={`Add enhancement to count ${c.n}`} onClick={() => setAdding(true)}><Icon name="plus" />Add enhancement</button>)}
+            : <button ref={addButton} className="quiet add-enh" aria-label={`Add enhancement to count ${c.n}`} onClick={() => setAdding(true)}><Icon name="plus" />Add enhancement</button>)}
           <button className="quiet add-enh" aria-label={`Elements of count ${c.n}`} onClick={() => show({ elements: c.id })}>Elements</button>
         </div>
       </div>
@@ -164,7 +164,7 @@ function Details({ c, s, r, charged, set, edit, proofRef }: { c: Count; s: Scena
   const proved = c.conditionalProved, notes = Object.entries(charged.notes);
   const conditional = ([['serious', 'serious', 'Serious felony'], ['violent', 'violent', 'Violent felony'], ['sexReg', 'sexreg', 'PC 290 registration']] as const).filter(([f]) => charged[f] === 'C');
   return (
-    <div className="inset details">
+    <div className="inset details" role="group" aria-label={`Details, count ${c.n}`}>
       <div className="row">
         <label className="field narrow"><span>Count number</span><input type="number" min={1} value={c.n} onChange={e => { const n = Math.floor(+e.target.value); if (n >= 1) set({ n }); }} /></label>
         <Pick<Count['status']> label="Status" value={c.status} options={[['convicted', 'Convicted or assumed'], ['charged', 'Charged only'], ['dismissed', 'Dismissed']]} onChange={v => v && set({ status: v })} />
@@ -194,7 +194,7 @@ function EnhancementRow({ e, c, s, edit }: { e: EnhancementOnCount; c: Count; s:
     <li className={e.status === 'imposed' ? 'line-item enh' : 'line-item enh off'}>
       <div className="what"><b>{cite(own.id)}</b> <span className="desc">{offenseById.get(own.id)!.desc}</span>
         {own.ifProved && <Check checked={!!e.factProved} title={own.ifProved.serious ?? own.ifProved.violent} onChange={on => set({ factProved: on || undefined })}>{own.ifProved.label}</Check>}
-        {lower.length > 0 && <Pick label="Step down to a lesser enhancement" value={e.stepDownTo ?? ''} options={[['', 'No'], ...lower.map(id => [id, `${cite(id)}: ${termText(enhancementById.get(id)!.term)}`] as const)]} onChange={v => set({ stepDownTo: v || undefined, choice: 'mid', tier: undefined })} />}
+        {lower.length > 0 && <Pick label="Step down to a lesser enhancement" name={`Step down to a lesser enhancement, ${at}`} value={e.stepDownTo ?? ''} options={[['', 'No'], ...lower.map(id => [id, `${cite(id)}: ${termText(enhancementById.get(id)!.term)}`] as const)]} onChange={v => set({ stepDownTo: v || undefined, choice: 'mid', tier: undefined })} />}
       </div>
       <div className="controls">
         <div className="pick">

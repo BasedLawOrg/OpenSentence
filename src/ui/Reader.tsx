@@ -4,6 +4,7 @@ import { offenseById } from '../data/openpc';
 import { instructionsForCount } from '../engine/instructions';
 import type { Scenario } from '../engine/types';
 import { addInstruction } from '../store/edit';
+import { useModal } from './Dialog';
 import { Icon } from './icons';
 import { chargeName } from './why';
 
@@ -16,7 +17,7 @@ const PARTS = [['text', 'Instruction'], ['bench', 'Bench Notes'], ['authority', 
 /** The instruction reader and the elements list share one dialog. */
 export function Reader({ view, s, edit, show, onClose }: { view: View; s: Scenario; edit: (next: Scenario) => void; show: Show; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null), top = useRef<HTMLHeadingElement>(null), id = 'num' in view ? view.num : view.elements;
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  useModal(ref);
   useEffect(() => { top.current?.focus(); }, [id]);
   const from = 'num' in view ? view.from : undefined, back = s.counts.find(c => c.id === from), count = 'elements' in view ? s.counts.find(c => c.id === view.elements) : undefined;
   const i = 'num' in view ? instructionByNum.get(view.num) : undefined, o = count && offenseById.get(count.offenseId)!;

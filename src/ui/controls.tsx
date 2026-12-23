@@ -21,15 +21,15 @@ export function TermPicker({ label, terms, value, locked, onPick, onLocked }: {
   );
 }
 
-export const Check = ({ checked, onChange, children, title }: { checked: boolean; onChange: (on: boolean) => void; children: ReactNode; title?: string }) => (
-  <label className="check inline" title={title}><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /><span>{children}</span></label>);
+export const Check = ({ checked, onChange, children, title, name }: { checked: boolean; onChange: (on: boolean) => void; children: ReactNode; title?: string; name?: string }) => (
+  <label className="check inline" title={title}><input type="checkbox" aria-label={name} checked={checked} onChange={e => onChange(e.target.checked)} /><span>{children}</span></label>);
 
-/** A labeled dropdown. An empty value means "not chosen". */
-export function Pick<T extends string>({ label, value, options, onChange, hidden, selectRef }: {
-  label: string; value: T | ''; options: (readonly [T | '', string])[]; onChange: (v: T | '') => void; hidden?: boolean; selectRef?: Ref<HTMLSelectElement>;
+/** A labeled dropdown. An empty value means "not chosen". `name` replaces the label for screen readers when several share it. */
+export function Pick<T extends string>({ label, name, value, options, onChange, hidden, selectRef }: {
+  label: string; name?: string; value: T | ''; options: (readonly [T | '', string])[]; onChange: (v: T | '') => void; hidden?: boolean; selectRef?: Ref<HTMLSelectElement>;
 }) {
   const select = (
-    <select ref={selectRef} aria-label={hidden ? label : undefined} value={value} onChange={e => onChange(e.target.value as T | '')}>
+    <select ref={selectRef} aria-label={name ?? (hidden ? label : undefined)} value={value} onChange={e => onChange(e.target.value as T | '')}>
       {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
     </select>);
   return hidden ? select : <label className="field"><span>{label}</span>{select}</label>;
@@ -55,7 +55,7 @@ export function Combo<T>({ label, placeholder, search, itemKey, render, onAdd, e
   label: string; placeholder: string; search: (q: string) => T[]; itemKey: (t: T) => string; render: (t: T) => ReactNode; onAdd: (t: T) => void;
   empty: (q: string) => string; openOnFocus?: boolean; autoFocus?: boolean;
   /** Focus left, or Escape was pressed on a closed list. */
-  onLeave?: () => void;
+  onLeave?: (escaped?: boolean) => void;
 }) {
   const [q, setQ] = useState(''), [open, setOpen] = useState(false), [at, setAt] = useState(0);
   const id = useId(), box = useRef<HTMLUListElement>(null);
@@ -74,7 +74,7 @@ export function Combo<T>({ label, placeholder, search, itemKey, render, onAdd, e
             if (!showing) setOpen(true);
             else if (items.length) move((at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length);
           } else if (e.key === 'Enter') { e.preventDefault(); if (items[at]) add(items[at]); }
-          else if (e.key === 'Escape') { if (showing) setOpen(false); else onLeave?.(); }
+          else if (e.key === 'Escape') { if (showing) setOpen(false); else onLeave?.(true); }
         }} />
       {/* Always present so aria-controls points at something. */}
       <ul id={id} ref={box} role="listbox" aria-label={label} hidden={!items.length}>
