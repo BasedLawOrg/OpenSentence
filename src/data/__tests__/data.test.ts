@@ -72,7 +72,8 @@ describe('enhancement catalog', () => {
   it("carries the attorney's 2026-12-23 answers", () => {
     const e = (id: string) => enhancementById.get(id)!;
     expect(e('pc-enh-12022_c').prison).toBe('PC 12022(c)(2)');
-    expect(e('pc-enh-186_22_b_1_A')).toMatchObject({ serious: 'PC 1192.7(c)(28)', noBootstrap: true });
+    expect(e('pc-enh-186_22_b_1_A')).toMatchObject({ futureSerious: 'PC 1192.7(c)(28)' });
+    expect(e('pc-enh-186_22_b_1_A').serious).toBeUndefined();
     expect(e('pc-enh-186_22_b_1_A').violent).toBeUndefined();
     expect(e('pc-enh-186_22_b_4').minimumGreaterOf).toBeTruthy();
     expect(e('pc-enh-12022_53_e_1').violent && e('pc-enh-12022_53_e_1').serious).toBeTruthy();

@@ -10,6 +10,7 @@
     "sync-data": "node scripts/sync-openpc.mjs",
     "ingest-calcrim": "python3 -I scripts/ingest-calcrim.py",
     "checkpoint0": "vite-node scripts/checkpoint0.ts",
+    "checkpoint1": "vite-node scripts/checkpoint1.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",

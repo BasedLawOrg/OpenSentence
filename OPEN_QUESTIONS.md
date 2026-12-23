@@ -11,8 +11,9 @@ Until a question is answered, the app shows a warning where it matters. Answers 
 3. **Juvenile strikes and PC 1170(h).** §5.8 bars county jail for any prior marked serious or violent. PC 1170(h)(3) speaks of a prior "conviction". Does a juvenile adjudication that counts as a strike also bar county jail?
    - **Answered 2026-12-23:** Yes. A juvenile strike bars county jail like an adult prior, as §5.8 is written.
 4. **Gang findings.**
-   - PC 1192.7(c)(28) makes a felony that "would also constitute a felony violation of Section 186.22" serious. Should a 186.22(b)(1) finding make the count serious? (See *People v. Briceno* (2004) 34 Cal.4th 451; cite not yet verified.)
-     - **Answered 2026-12-23:** Yes, without bootstrapping. A (b)(1) finding makes the count serious but cannot by itself trigger the 5-year (b)(1)(B) term. Conditional on verifying *Briceno*; until then the entry stays marked "needs review".
+   - PC 1192.7(c)(28) makes a felony that "would also constitute a felony violation of Section 186.22" serious. Should a 186.22(b)(1) finding make the count serious? (See *People v. Briceno* (2004) 34 Cal.4th 451.)
+     - **Reopened 2026-12-23, needs your confirmation.** The answer below depended on *Briceno*, which was misdescribed when the question was asked. *Briceno* (read on CourtListener) says (c)(28) "comes into play only if the defendant reoffends" (34 Cal.4th at p. 465), so a gang finding does not make the count serious in the current case. The engine follows *Briceno*: no 667(a), third strike or state prison from the finding alone, and a flag that the conviction is a strike in any later case.
+     - **Earlier answer 2026-12-23:** Yes, without bootstrapping. A (b)(1) finding makes the count serious but cannot by itself trigger the 5-year (b)(1)(B) term.
    - PC 667.5(c)(19) and (20) make gang-related extortion and PC 136.1 threats violent. Should a gang finding on those counts do that automatically?
      - **Answered 2026-12-23:** Not automatically. Show a "qualifying fact proved" checkbox and a warning; the count stays nonviolent until it is ticked.
    - PC 186.22(b)(4)(A) sets the minimum at the greater of 15/7 years or the determinate term with its enhancements. The plan gives only 15 or 7. Use the greater?
@@ -36,13 +37,31 @@ Until a question is answered, the app shows a warning where it matters. Answers 
 13. **Stacking warnings.** §5.7 says "warnings, not silent fixes", but golden test 14 expects a *blocking* warning for 12022.53(d) plus 12022.7. Should the app refuse the combination, or warn and still compute?
    - **Answered 2026-12-23:** Warn and still compute a total with both terms. Golden test 14 was reworded to match, with the attorney's approval on 2026-12-23.
 
-## B. Fields the plan's data model needs (proposed; will be added in Phase 1 unless you object)
+## A2. Raised while building the engine (Phase 1)
+
+The engine computes each of these as described. Items 1, 2, 4, 5, 6 and 10 show a warning when they come up; 3, 7, 8 and 9 do not.
+
+1. **Third strike, option (iii).** When the greatest minimum is the PC 1170 term with enhancements, the enhancements are inside the minimum and are also added as a determinate term. Should they be added again?
+2. **Gang life term, PC 186.22(b)(4).** Enhancements count only inside the determinate alternative, not on top of the life term. With a strike, the 15/7 years and the base term are doubled, but not the enhancements. Correct?
+3. **Enhancements on a life count** are added in full to the determinate term, not at one-third. Correct?
+4. **Gang finding on a life felony.** PC 186.22(b)(5) sets a 15-year minimum before parole instead of the added term. The plan doesn't mention it, so the added term is still in the total. Replace it?
+5. **PC 667(a) and 667.5 on the same prior.** Both are added. Should only the greater apply?
+6. **Stayed enhancement findings.** §5.3 classifies a count only by imposed or punishment-struck findings. Should a stayed finding also make the count serious or violent?
+7. **Concurrent counts.** §5.5 says they add nothing. The total shown is the longer of the consecutive total and the longest concurrent count (plus status enhancements), so that a long concurrent count isn't hidden. OK?
+8. **Principal-term ties.** When two counts tie, the first is the principal. The total can differ: carjacking Middle (60 months) with robbery Upper (60) is 72 months one way and 80 the other. Which should win?
+9. **Super-strike prior with Romero granted.** Any super-strike prior keeps a two-strike count in third-strike sentencing, even if that prior was dismissed for the count, as long as two other strikes remain. Correct?
+10. **Attempted misdemeanors.** The plan is silent. Half the jail maximum is used under PC 664(b).
+
+**Citations to verify.** These came from memory, not the plan: *People v. Garcia* (1999) 20 Cal.4th 490; *People v. Vargas* (2014) 59 Cal.4th 635 (two strikes from one act; shown as a warning); PC 664(b), 669, 1168(b), 19.2 and 190(a)–(d), whose text isn't in Open P.C.'s data. *Briceno* and *In re Varnell* (2003) 30 Cal.4th 1132 were confirmed on CourtListener.
+
+## B. Fields the plan's data model needs (added in Phase 1)
 
 - A per-count "mandatory consecutive" checkbox (§5.4 calls for one; §4 has no field).
 - A per-count offense date (needed to suggest the youth factor in §5.2).
 - A per-count "peace officer, firefighter or custodial victim" flag for 664(e)/(f) attempted murder (§5.1).
 - A proof basis for each aggravating factor (§1 and golden test 13; §4 stores only factor names).
 - The mandatory-supervision portion of a split sentence (§5.8).
+- Added while building: an attorney-entered term, the misdemeanor row for 17(b), misdemeanor days below the maximum, the `ifProved` checkbox on an enhancement, and a PC 186.11 finding (no Open P.C. row).
 
 ## C. For Open P.C. (fix upstream in `corrections.json`)
 

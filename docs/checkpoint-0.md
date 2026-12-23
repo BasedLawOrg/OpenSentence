@@ -55,7 +55,7 @@ The attorney picks one on the count. PC 187 rows use the murder selector instead
 
 | Id | Section | String | Question |
 |---|---|---|---|
-| pc-enh-186_22_b_1_A | PC 186.22(b)(1)(A) | +2, 3, OR 4 YRS | The attorney decided that this finding makes the count serious under PC 1192.7(c)(28), but cannot by itself trigger the (b)(1)(B) term. That relies on People v. Briceno (2004) 34 Cal.4th 451, which has not been verified yet. |
+| pc-enh-186_22_b_1_A | PC 186.22(b)(1)(A) | +2, 3, OR 4 YRS | This finding does not make the count serious in this case, but the conviction will count as a serious felony if the defendant reoffends (People v. Briceno (2004) 34 Cal.4th 451, 465). The attorney has not confirmed this reading. |
 
 ## 4. Suggested CALCRIM instructions for 150 common felony sections
 

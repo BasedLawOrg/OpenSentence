@@ -24,8 +24,8 @@ export interface EnhancementDef {
   violent?: string;
   /** A checkbox fact. The count gets this status only when it is ticked. */
   ifProved?: { label: string; serious?: string; violent?: string; requires?: string[] };
-  /** The serious status can't be used to meet another gang term's requiresClass on the same count. */
-  noBootstrap?: true;
+  /** Citation, when the finding makes the conviction serious only in a later case (Briceno). */
+  futureSerious?: string;
   /** Indeterminate minimum is the greater of the tier and the determinate term with its enhancements. */
   minimumGreaterOf?: string;
   /** Always shown when the enhancement is used. */
@@ -58,7 +58,7 @@ const LIST_6679C = ['PC 203', 'PC 205', 'PC 207', 'PC 209', 'PC 209.5', 'PC 211'
   'PC 289(a)', 'PC 459', 'PC 460(a)'];
 const LIST_66761C = [...LIST_6679C.filter(s => !/^PC (203|205|207|209|209\.5|211|215|459|460\(a\))$/.test(s)), 'PC 288(a)', 'PC 288(b)', 'PC 288.5'];
 const LIST_120223 = ['PC 220', 'PC 261', 'PC 262', 'PC 264.1', 'PC 286', 'PC 287', 'PC 288a', 'PC 288', 'PC 289'];
-const GANG_REVIEW = 'The attorney decided that this finding makes the count serious under PC 1192.7(c)(28), but cannot by itself trigger the (b)(1)(B) term. That relies on People v. Briceno (2004) 34 Cal.4th 451, which has not been verified yet.';
+const GANG_REVIEW = 'This finding does not make the count serious in this case, but the conviction will count as a serious felony if the defendant reoffends (People v. Briceno (2004) 34 Cal.4th 451, 465). The attorney has not confirmed this reading.';
 const GANG_VIOLENT = { label: 'Extortion or witness threat that would be a felony violation of PC 186.22', violent: 'PC 667.5(c)(19), (20)', requires: ['PC 518', 'PC 136.1'] };
 
 export const ENHANCEMENTS: EnhancementDef[] = [
@@ -100,7 +100,7 @@ export const ENHANCEMENTS: EnhancementDef[] = [
 
   // Gang and hate crime
   { id: 'pc-enh-186_22_b_1_A', term: triad(2, 3, 4), scope: 'conduct', calcrim: ['1401'],
-    serious: 'PC 1192.7(c)(28)', noBootstrap: true, ifProved: GANG_VIOLENT, needsReview: GANG_REVIEW },
+    futureSerious: 'PC 1192.7(c)(28)', ifProved: GANG_VIOLENT, needsReview: GANG_REVIEW },
   { id: 'pc-enh-186_22_b_1_B', term: fixed(5), scope: 'conduct', requiresClass: 'serious', calcrim: ['1401'] },
   { id: 'pc-enh-186_22_b_1_C', term: fixed(10), scope: 'conduct', requiresClass: 'violent', calcrim: ['1401'] },
   { id: 'pc-enh-186_22_b_4', scope: 'conduct', calcrim: ['1401'],

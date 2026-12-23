@@ -1,4 +1,6 @@
-// Tier table ported from Open P.C. so both tools give the same numbers. The credit rules arrive in Phase 1.
+// Tier table ported from Open P.C. so both tools give the same numbers. The credit rules are below it.
+import { DateMath } from './dates';
+import type { Log, Scenario } from './types';
 
 /* Conduct-credit tiers. credit(a) = conduct days earned for a actual days,
    always in whole days (fractions are dropped). The label is the share of
@@ -23,3 +25,45 @@ export const TIERS: Tier[] = [
     note:'Current PC 4019(f): 4 days deemed served for every 2 actual days, so an odd last day earns no conduct credit. Custody on or after Oct. 1, 2011.' }
 ];
 export function tierFor(v: number): Tier { return TIERS.find(t => Math.abs(t.v - v) < 0.001) || TIERS[TIERS.length - 1]; }
+
+// ---- Presentence credit (BUILD_PLAN.md 5.10).
+export interface PresentenceCredit { actual: number; conduct: number; total: number; tier: Tier; rule: string; cite: string }
+
+/** Actual days. Both ends count (PC 2900.5); an open period runs through today; overlaps are merged. */
+export function actualDays(custody: Scenario['custody'], today: Date, log: Log): number {
+  if (custody.mode === 'days') return custody.days.reduce((n, d) => n + (d > 0 ? Math.floor(d) : 0), 0);
+  const warn = (code: string, text: string) => log.warnings.push({ code, level: 'warn', text, cite: 'PC 2900.5' });
+  const spans: { a: Date; b: Date }[] = [];
+  custody.periods.forEach((p, i) => {
+    const a = DateMath.parse(p.from), b = p.to ? DateMath.parse(p.to) : today;
+    if (!a || !b || a > b) warn('custody-dates', `Custody period ${i + 1} has a missing or reversed date, so it was left out.`);
+    else spans.push({ a, b });
+  });
+  spans.sort((x, y) => x.a.getTime() - y.a.getTime());
+  let days = 0, end: Date | null = null, overlap = false;
+  for (const { a, b } of spans) {
+    let from = a;
+    if (end && a <= end) { overlap = true; from = DateMath.addDays(end, 1); }
+    if (b >= from) days += DateMath.diffDays(from, b) + 1;
+    if (!end || b > end) end = b;
+  }
+  if (overlap) warn('custody-overlap', 'Custody periods overlap. The shared days were counted once.');
+  return days;
+}
+
+export function presentenceCredit(s: Scenario, k: { murder: boolean; violent: boolean }, today: Date, log: Log): PresentenceCredit {
+  const actual = actualDays(s.custody, today, log);
+  let v: number, rule: string, cite: string;
+  if (s.custody.rateOverride !== undefined) {
+    [v, rule, cite] = [s.custody.rateOverride, 'Rate set by the attorney', 'Attorney override'];
+    log.warnings.push({ code: 'rate-override', level: 'warn', text: 'The credit rate was set by hand, not by the conviction.' });
+  } else if (k.murder) [v, rule, cite] = [0, 'A count is murder, even if stayed', 'PC 2933.2(c); People v. Duff (2010) 50 Cal.4th 787'];
+  else if (k.violent) [v, rule, cite] = [0.15, 'A count is a violent felony, even if stayed', 'PC 2933.1(c); In re Pope (2010) 50 Cal.4th 777; People v. Ramos (1996) 50 Cal.App.4th 810'];
+  else if (s.custody.preOct2011) [v, rule, cite] = [0.33, 'Custody before Oct. 1, 2011', 'Former PC 4019'];
+  else [v, rule, cite] = [0.5, 'Standard rate', 'PC 4019(f)'];
+  const tier = tierFor(v), conduct = tier.credit(actual);
+  log.steps.push({ label: 'Actual custody', value: `${actual} days`, cite: 'PC 2900.5; People v. Culp (2002) 100 Cal.App.4th 1278' },
+    { label: `Conduct credit: ${rule}`, value: `${conduct} days (${tier.label})`, cite },
+    { label: 'Presentence credit', value: `${actual + conduct} days`, cite: 'PC 2900.5' });
+  return { actual, conduct, total: actual + conduct, tier, rule, cite };
+}
