@@ -66,6 +66,10 @@ describe('5.1 punishment', () => {
     expect(codes(one(ROW.robbery2, { attempt: 'murder_unpremeditated' }))).toContain('attempt-mode');
   });
   it('a built-in attempt uses the row as is', () => expect(m(one(ROW.dissuade, { attempt: 'builtin' }).determinate)).toBe(36));
+  it('an attempted misdemeanor is half the maximum', () => {
+    const jail = OFFENSES.find(o => o.severity === 'M' && o.sentence === '1-365 DA JAIL')!.id;
+    expect(one(jail, { attempt: 'half' }).misdemeanorDays).toBe(182);
+  });
   it('unlisted terms are entered by the attorney', () => {
     const id = OFFENSES.find(o => o.severity === 'F' && o.sentence === '2-5 YRS')!.id;
     expect(codes(one(id))).toContain('enter-term');
@@ -116,7 +120,7 @@ describe('5.3 classification', () => {
   it('gang findings (answer 4, Briceno)', () => {
     // Serious only if the defendant reoffends: no 667(a), third strike or prison bar in this case.
     const r = one(ROW.burglary2, { enhancements: [enh('186_22_b_1_A')] }, { priors: [prior(1, { allege667a: true }), prior(2)] });
-    expect([kind(r), codes(r).includes('needs-review')]).toEqual([{ serious: false, violent: false }, true]);
+    expect([kind(r), codes(r).includes('needs-review')]).toEqual([{ serious: false, violent: false }, false]);
     expect([r.indeterminate.length, m(r.statusEnhancements), m(r.determinate)]).toEqual([0, 0, 48 + 36]);
     expect(r.flags.find(f => f.id === 'future-strike')?.cite).toContain('Briceno');
     expect(one(ROW.burglary2, { enhancements: [enh('186_22_b_1_A', { status: 'dismissed' })] }).flags.some(f => f.id === 'future-strike')).toBe(false);
@@ -129,8 +133,9 @@ describe('5.3 classification', () => {
     expect(kind(one(ROW.burglary2, { enhancements: [enh('186_22_b_1_A', { factProved: true })] })).violent).toBe(false);
   });
   it('vicarious 12022.53(e)(1) is violent and serious (answer 5)', () => expect(kind(one(ROW.adw, { enhancements: [enh('12022_53_e_1', { tier: 0 })] }))).toEqual({ serious: true, violent: true }));
-  it('a stayed finding warns when it would matter', () => {
-    expect(codes(one(ROW.adw, { enhancements: [enh('12022_7_a', { status: 'stayed' })] }))).toContain('stayed-finding');
+  it('a stayed finding counts, and warns when it is the only reason', () => {
+    const r = one(ROW.adw, { enhancements: [enh('12022_7_a', { status: 'stayed' })] });
+    expect([kind(r).violent, r.credits.tier.label, m(r.determinate), codes(r).includes('stayed-finding')]).toEqual([true, '15%', 36, true]);
     expect(codes(one(ROW.robbery2, { enhancements: [enh('12022_7_a', { status: 'stayed' })] }))).not.toContain('stayed-finding');
   });
 });
@@ -152,12 +157,20 @@ describe('5.4 strikes', () => {
     expect(mins(one(ROW.carjacking, { choice: 'up', upperBasis: 'jury' }, { priors: two }))).toEqual([324]);
     // 3 + 20 + 3 = 26 years with enhancements beats 25 and 9.
     const r = one(ROW.robbery2, { enhancements: [enh('12022_53_c'), enh('12022_7_a')] }, { priors: two });
-    expect([mins(r), codes(r).includes('third-strike-option-iii')]).toEqual([[312], true]);
+    expect(mins(r)).toEqual([312]);
+    // Dotson: the enhancements are also a separate determinate term.
+    expect([m(r.determinate), r.steps.some(s => s.cite.includes('Dotson'))]).toEqual([276, true]);
     expect(mins(one(ROW.murder, { murderTerm: '15L' }, { priors: two }))).toEqual([540]);
   });
   it('a second strike doubles a life minimum but not LWOP', () => {
     expect(mins(one(ROW.murder, { murderTerm: '15L' }, { priors: [prior(1)] }))).toEqual([360]);
     expect(mins(one(ROW.murder, { murderTerm: 'LWOP' }, { priors: [prior(1)] }))).toEqual(['lwop']);
+  });
+  it('a super-strike dismissed for the count still counts, with a warning', () => {
+    const r = (o: object) => one(ROW.receiving, {}, { priors: [prior(1), prior(2), prior(3, { isSuperStrike: true, ...o })] });
+    const a = r({ romeroCountIds: ['c1'] }), b = r({});
+    expect([mins(a), mins(b)]).toEqual([[300], [300]]);
+    expect([codes(a), codes(b)].map(x => x.includes('super-strike-romero'))).toEqual([true, false]);
   });
   it('mandatory consecutive applies only with a strike', () => {
     const r = (priors: Scenario['priors']) => m(run([count(1, ROW.robbery2), count(2, ROW.robbery2, { mode: 'CC', mandatoryConsecutive: true })], { priors }).determinate);
@@ -183,6 +196,14 @@ describe('5.5 aggregation', () => {
   it('a stayed count adds nothing and says so', () => {
     const r = run([count(1, ROW.robbery2), count(2, ROW.adw, { mode: 'STAYED_654', enhancements: [enh('12022_7_a')] })]);
     expect([m(r.determinate), r.steps.some(s => s.countId === 'c2' && s.cite === 'PC 654')]).toEqual([36, true]);
+  });
+  it('a tie goes to the lower total, in either order, and gives the other figure', () => {
+    const jack = (n: number) => count(n, ROW.carjacking), rob = (n: number) => count(n, ROW.robbery2, { choice: 'up', upperBasis: 'jury' });
+    for (const r of [run([jack(1), rob(2)]), run([rob(1), jack(2)])]) {
+      expect(m(r.determinate)).toBe(72);
+      expect(r.warnings.find(w => w.code === 'principal-tie')?.text).toContain('80m');
+    }
+    expect(codes(run([count(1, ROW.robbery2), count(2, ROW.robbery2)]))).not.toContain('principal-tie');
   });
   it('override wins and warns', () => {
     const r = run([count(1, ROW.robbery2), count(2, ROW.burglary2, { principalOverride: true })]);
@@ -220,6 +241,23 @@ describe('5.5 aggregation', () => {
   it('667.5(a) needs a violent count; 667.5(b) does not', () => {
     const t = (row: string, o: object) => m(one(row, {}, { priors: [prior(1, { isStrike: false, ...o })] }).statusEnhancements);
     expect([t(ROW.robbery2, { allege6675a: true }), t(ROW.adw, { allege6675a: true }), t(ROW.adw, { allege6675b: true })]).toEqual([36, 0, 12]);
+  });
+  it('Jones: no 667.5 term on a prior that carries 667(a)', () => {
+    const t = (row: string, o: object) => m(one(row, {}, { priors: [prior(1, { isStrike: false, allege667a: true, allege6675a: true, allege6675b: true, ...o })] }).statusEnhancements);
+    expect(t(ROW.robbery2, {})).toBe(60);
+    expect(t(ROW.robbery2, { sb1393Dismissed: true })).toBe(36 + 12);
+    // No serious count, so 667(a) isn't imposed and 667.5(b) still can be.
+    expect(t(ROW.burglary2, {})).toBe(12);
+  });
+  it('gang finding on a life felony: 15-year minimum, no added term (Lopez, Montes, Jefferson)', () => {
+    const gang = [enh('186_22_b_1_C')];
+    const r = (o: Partial<Count>, priors: Scenario['priors'] = []) => { const x = one(ROW.murder, { enhancements: gang, ...o }, { priors }); return [...mins(x), m(x.determinate)]; };
+    expect(r({ attempt: 'murder_premeditated' })).toEqual([180, 0]);
+    expect(r({ attempt: 'murder_premeditated' }, [prior(1)])).toEqual([360, 0]);
+    expect(r({ murderTerm: '25L' })).toEqual([300, 0]);
+    // Life from an enhancement doesn't count.
+    const e = one(ROW.robbery2, { enhancements: [...gang, enh('12022_53_d')] });
+    expect([mins(e), m(e.determinate)]).toEqual([[300], 36 + 120]);
   });
   it('other status enhancements are added once, in full (answer 7)', () => {
     const e = [enh('12022_1_b')];

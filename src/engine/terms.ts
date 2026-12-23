@@ -105,7 +105,7 @@ export function resolvePunishment(c: Count, s: Scenario, log: Log): { row: Offen
     if (!felony) {
       if (p.kind === 'misdemeanor') p = { ...p, maxDays: Math.floor(p.maxDays / 2) };
       cite = `${own}; PC 664(b)`;
-      warn('misdemeanor-attempt', 'The plan does not cover attempted misdemeanors. Half the jail maximum is used under PC 664(b); check it.', 'PC 664(b)');
+      step('Attempted misdemeanor', 'Half the jail maximum', 'PC 664(b)');
     } else if (mode === 'murder_premeditated') {
       const min = c.protectedVictim ? 15 : 7;
       cite = c.protectedVictim ? 'PC 664(e), (f)' : 'PC 664(a); PC 3046';

@@ -5,9 +5,9 @@ import { presentenceCredit, type PresentenceCredit } from './credits';
 import { DateMath } from './dates';
 import { deriveFlags, type Flag } from './flags';
 import { cdcrProjection, computeRelease, type CdcrProjection, type Release } from './release';
-import { effectiveStrikes, thirdStrikeReason } from './strikes';
+import { effectiveStrikes, superStrikeOnlyDismissed, thirdStrikeReason } from './strikes';
 import { addTerms, compareTerms, fmtTerm, isMurder, isZero, resolvePunishment, scaleTerm, term, upperAllowed, UPPER_CITE, ZERO, type Resolved } from './terms';
-import type { Count, EnhancementOnCount, Log, Scenario, Step, Term, Warning } from './types';
+import type { Count, EnhancementOnCount, Log, Prior, Scenario, Step, Term, Warning } from './types';
 
 export type Role = 'principal' | 'subordinate' | 'full_term' | 'concurrent' | 'stayed' | 'indeterminate' | 'misdemeanor' | 'unresolved' | 'not_convicted';
 /** min is null for life without parole and death. */
@@ -45,6 +45,7 @@ export interface Result {
 }
 
 const isScheme = (d: EnhancementDef) => d.term.kind === 'alternativeScheme';
+const isGangTerm = (d: EnhancementDef) => d.id.startsWith('pc-enh-186_22_b_1');
 const is53 = (d: EnhancementDef) => d.id.startsWith('pc-enh-12022_53');
 const isFirearm = (d: EnhancementDef) => is53(d) || ['pc-enh-12022_a_1', 'pc-enh-12022_a_2', 'pc-enh-12022_c', 'pc-enh-12022_5_a', 'pc-enh-12022_5_b', 'pc-enh-12022_55'].includes(d.id);
 /** The statutes PC 12022.53(f) names, whether or not the weapon was a firearm. */
@@ -90,7 +91,12 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     if (mode === 'FULL_TERM_CS' && !c.fullTermReason) w('full-term-reason', 'Pick the statute that allows a full consecutive term.', 'PC 1170.1(h)');
 
     validate(c, row, k);
-    const { term: enh, lives } = conductEnhancements(c, row, stayed);
+    for (const f of ['serious', 'violent'] as const) if (k[f].length && k[f].every(r => r.stayed))
+      w('stayed-finding', `This count is ${f} only because of a stayed enhancement finding. Whether a stayed finding counts is unsettled.`, k[f][0].cite);
+    // PC 186.22(b)(5) replaces the added gang term when the felony itself carries life (Lopez, Montes).
+    const ownLife = resolved.kind === 'life' || resolved.kind === 'lwop' || resolved.kind === 'death';
+    const gangOnLife = ownLife && c.enhancements.some(e => e.status === 'imposed' && isGangTerm(defOf(e)));
+    const { term: enh, lives } = conductEnhancements(c, row, stayed, gangOnLife);
     out.enhancements = enh;
 
     const scheme = c.enhancements.find(e => e.status === 'imposed' && isScheme(defOf(e)) && (defOf(e).term as { handledBy?: string }).handledBy !== 'strikes');
@@ -118,12 +124,23 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
         }
         if (d.minimumGreaterOf && resolved.kind === 'determinate') {
           enhInMinimum = true;
-          if (!isZero(enh)) w('gang-life-enhancements', 'Enhancements are counted only inside the determinate alternative for this minimum, not added on top of the life term. The plan does not settle this.', d.minimumGreaterOf);
+          if (!isZero(enh)) w('gang-life-enhancements', 'Enhancements are counted only inside the determinate alternative for this minimum, not added on top of the life term. No case was found on point.', d.minimumGreaterOf);
         }
       }
     }
 
     const third = thirdStrikeReason(s, c, k);
+    if (gangOnLife) {
+      at('Gang finding on a life felony', 'The added gang term does not apply', 'PC 186.22(b)(5); People v. Lopez (2005) 34 Cal.4th 1002');
+      if (!scheme && base.kind === 'life' && compareTerms(base.term, term(180)) < 0) {
+        base = { kind: 'life', term: term(180) };
+        cite = `${cite}; PC 186.22(b)(5)`;
+        at('Gang minimum before parole', '15 years', 'PC 186.22(b)(5); People v. Montes (2003) 31 Cal.4th 350');
+        if (out.strikes && !third) at('The gang minimum is subject to the strike', 'Doubled for a second strike', 'People v. Jefferson (1999) 21 Cal.4th 86, 101-102');
+      }
+    }
+    if (third && gangOnLife && out.strikes > 1) w('gang-life-third-strike', 'Whether a third strike triples the 15-year gang minimum is unsettled. It is included in the calculation here.', 'PC 186.22(b)(5); PC 1170.12(c)(2)(A)');
+    if (third && superStrikeOnlyDismissed(s, c, k)) w('super-strike-romero', 'The only super-strike was dismissed for this count under Romero. It still brings third-strike sentencing here, but no case was found on point.', 'PC 1170.12(c)(2)(C)(iv)');
     const factor = !third && out.strikes ? 2 : 1;
     if (base.kind === 'determinate' || base.kind === 'life') {
       const before = base.term;
@@ -135,7 +152,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
       if (enhInMinimum && resolved.kind === 'determinate') {
         const det = addTerms(scaleTerm(resolved.chosen, factor), enh), larger = compareTerms(det, base.term) > 0 ? det : base.term;
         at('Gang life minimum', `Greater of ${fmtTerm(base.term)} and the determinate term, ${fmtTerm(det)}`, 'PC 186.22(b)(4)(A)');
-        if (factor === 2) w('gang-life-strike', 'How a strike doubles this minimum is not settled in the plan. The listed term and the base term are doubled; enhancements are not.', 'PC 186.22(b)(4); PC 667(e)(1)');
+        if (factor === 2) w('gang-life-strike', 'No case was found on how a strike doubles this minimum. The listed term and the base term are doubled; enhancements are not.', 'PC 186.22(b)(4); PC 667(e)(1)');
         base = { kind: 'life', term: larger };
       }
       if (third) {
@@ -144,9 +161,9 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
           ['three times the term otherwise provided', scaleTerm(base.term, 3)], ['25 years', term(300)],
           ['the PC 1170 term with enhancements', addTerms(before, enhInMinimum ? ZERO : enh, term(own))]];
         const best = options.reduce((a, b) => (compareTerms(b[1], a[1]) > 0 ? b : a));
-        if (best === options[2]) w('third-strike-option-iii', 'The minimum already includes the enhancements, and they are also added as a determinate term. Check that both apply.', 'PC 1170.12(c)(2)(A)(iii)');
         at('Third strike', third.text, third.cite);
         at('Third-strike minimum', `${fmtTerm(best[1])}: ${best[0]} is the greatest of ${options.map(o => fmtTerm(o[1])).join(', ')}`, 'PC 667(e)(2)(A); PC 1170.12(c)(2)(A)(i)-(iii)');
+        if (best === options[2]) at('Enhancements also added separately', 'The minimum already includes them', 'People v. Dotson (1997) 16 Cal.4th 547, 559-560');
         base = { kind: 'life', term: best[1] };
         cite = 'PC 1170.12(c)(2)(A)'; label = 'Third strike';
         out.thirdStrike = true;
@@ -162,8 +179,6 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
       if (!stayed) {
         life.push({ countId: c.id, label, kind: base.kind, min: base.kind === 'life' ? base.term : null, cite, consecutive });
         if (enhInMinimum) out.enhancements = ZERO;
-        const gang = c.enhancements.some(e => e.status === 'imposed' && /186_22_b_1/.test(e.catalogId));
-        if (gang && resolved.kind !== 'determinate') w('gang-on-life', 'A gang finding on a life felony sets a 15-year minimum before parole instead of the added term. The plan does not cover this, and the added term is still in the total.', 'PC 186.22(b)(5)');
       }
     }
     if (!stayed) for (const l of lives) life.push({ ...l, consecutive });
@@ -178,12 +193,12 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   }
 
   /** The term an imposed enhancement carries, before any one-third reduction. */
-  function conductEnhancements(c: Count, row: Offense, stayed: boolean): { term: Term; lives: LifeTerm[] } {
+  function conductEnhancements(c: Count, row: Offense, stayed: boolean, skipGang: boolean): { term: Term; lives: LifeTerm[] } {
     let total = ZERO;
     const lives: LifeTerm[] = [];
     for (const e of c.enhancements) {
       const orig = defOf(e);
-      if (e.status !== 'imposed' || orig.scope === 'status' || isScheme(orig) || isBlocked(orig, row, c)) continue;
+      if (e.status !== 'imposed' || orig.scope === 'status' || isScheme(orig) || isBlocked(orig, row, c) || (skipGang && isGangTerm(orig))) continue;
       const v = enhancementTerm(e, c);
       if (v.life) lives.push({ countId: c.id, label: `Enhancement ${v.cite}`, kind: 'life', min: v.life, cite: v.cite, consecutive: !stayed });
       total = addTerms(total, v.term);
@@ -241,8 +256,6 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
       if (d.requiresNote) w('enhancement-note', d.requiresNote, citeOf(d), 'info');
       if (d.ifProved && !e.factProved && appliesTo({ ...d, requires: d.ifProved.requires }, row))
         w('fact-not-proved', `If this was proved, tick it: "${d.ifProved.label}". It changes whether the count is ${d.ifProved.violent ? 'violent' : 'serious'}.`, d.ifProved.violent ?? d.ifProved.serious);
-      if (e.status === 'stayed' && ((d.serious && !k.serious.length) || (d.violent && !k.violent.length)))
-        w('stayed-finding', `A stayed ${citeOf(d)} finding does not classify the count under the plan, but it would make it ${d.violent ? 'violent' : 'serious'} if it did. Check this.`, d.violent ?? d.serious);
       if (isBlocked(d, row, c)) w('12022.7g', `${citeOf(d)} cannot be added to a completed murder, manslaughter or arson. It was left out.`, 'PC 12022.7(g)', 'block');
       else if (/12022_7_[abcd]$/.test(d.id) && /(GBI|SERIOUS BODILY)/.test(row.desc) && !/(POSSIBLE|LIKELY)/.test(row.desc))
         w('gbi-element', `Great bodily injury looks like an element of ${row.code} ${row.section}. If it is, ${citeOf(d)} does not apply.`, 'PC 12022.7(g)');
@@ -260,6 +273,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     const gbi = live.filter(d => d.stacking === 'gbi'), weapon = live.filter(d => d.stacking === 'weapon'), g53 = live.filter(is53);
     const both = 'The total still includes both.';
     const lifeGun = imposed.some(({ e, d }) => d.id === 'pc-enh-12022_53_d' || (d.id === 'pc-enh-12022_53_e_1' && e.tier === 2));
+    if (live.some(isGangTerm) && c.enhancements.some(e => e.status === 'imposed' && e.catalogId === 'pc-enh-186_22_b_4')) w('stack-gang', `The added gang term does not go with the gang life term. ${both}`, 'PC 186.22(b)(1); People v. Lopez (2005) 34 Cal.4th 1002, fn. 2');
     if (gbi.length > 1) w('stack-gbi', `Only one great bodily injury enhancement may be imposed per offense, the greatest. ${both}`, 'PC 1170.1(g)');
     if (g53.length > 1) w('stack-12022.53', `Only one PC 12022.53 term may be imposed per crime, the longest. ${both}`, 'PC 12022.53(f)');
     if (g53.length && live.some(barredBy53)) w('stack-firearm', `Another firearm enhancement can't be added to PC 12022.53; it should be imposed and stayed. ${both}`, 'PC 12022.53(f)');
@@ -273,7 +287,14 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   const src = new Map(s.counts.map(c => [c.id, c]));
   const full = (r: CountResult) => addTerms(r.base, r.enhancements);
   const candidates = counts.filter(r => r.role === 'subordinate');
-  const longest = candidates.reduce<CountResult | null>((a, b) => (!a || compareTerms(full(b), full(a)) > 0 ? b : a), null);
+  const third = (r: CountResult) => ({
+    base: r.resolved.kind === 'determinate' ? scaleTerm(r.resolved.middle, r.strikes ? 2 : 1, 3) : ZERO, enh: scaleTerm(r.enhancements, 1, 3) });
+  const asSubordinate = (r: CountResult) => addTerms(third(r).base, third(r).enh);
+  // On a tie, the principal is the count that would add the most as a subordinate, which gives the lower total.
+  const longest = candidates.reduce<CountResult | null>((a, b) => {
+    const d = a ? compareTerms(full(b), full(a)) : 1;
+    return d > 0 || (d === 0 && compareTerms(asSubordinate(b), asSubordinate(a!)) > 0) ? b : a;
+  }, null);
   const chosen = candidates.filter(r => src.get(r.id)!.principalOverride);
   const principal = chosen[0] ?? longest;
   if (chosen.length) warn('principal-override', `Count ${principal!.n} was made the principal term by hand.${principal !== longest ? ` Count ${longest!.n} is longer and is normally the principal.` : ''}`, 'PC 1170.1(a)', principal!.id);
@@ -286,7 +307,7 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   }
   for (const r of counts) {
     if (r.role === 'subordinate' && r.resolved.kind === 'determinate') {
-      const base = scaleTerm(r.resolved.middle, r.strikes ? 2 : 1, 3), enh = scaleTerm(r.enhancements, 1, 3);
+      const { base, enh } = third(r);
       r.contributes = addTerms(base, enh);
       subordinates = addTerms(subordinates, r.contributes);
       step(`Count ${r.n}: one-third of the middle term${r.strikes ? ', doubled' : ''}`, fmtTerm(base), r.strikes ? 'PC 1170.1(a); PC 667(e)(1)' : 'PC 1170.1(a)', r.id);
@@ -305,11 +326,10 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   for (const p of s.priors) {
     if (p.allege667a && p.juvenile) warn('667a-juvenile', `${p.section}: a juvenile adjudication never supports PC 667(a), so it was left out.`, 'PC 667(a)(1)', undefined, 'block');
     if (p.allege667a && !p.juvenile && !p.isSeriousOrViolent) warn('667a-not-serious', `${p.section}: PC 667(a) needs a serious prior, so it was left out.`, 'PC 667(a)(1), (4)', undefined, 'block');
-    if (p.allege667a && (p.allege6675a || p.allege6675b)) warn('667a-and-6675', `${p.section}: PC 667(a) and 667.5 are both alleged on this prior. The plan does not say whether both can be imposed; both are in the total.`, 'PC 667(a)(2); PC 667.5');
     if (p.isStrike && !p.isSeriousOrViolent) warn('strike-not-serious', `${p.section} is marked as a strike but not as serious or violent. It does not affect PC 1170(h) or 667(a) until it is.`, 'PC 667(d)(1)');
   }
   const strikeGroups = s.priors.filter(p => p.isStrike).map(p => p.proceedingGroup);
-  if (new Set(strikeGroups).size < strikeGroups.length && live.some(r => r.strikes > 1)) warn('strikes-same-case', 'Two strikes come from the same case. If both rest on a single act, they count as one strike.', 'People v. Vargas (2014) 59 Cal.4th 635');
+  if (new Set(strikeGroups).size < strikeGroups.length && live.some(r => r.strikes > 1)) warn('strikes-same-case', 'Two strikes come from the same case. If both rest on a single act against a single victim, they count as one strike.', 'People v. Vargas (2014) 59 Cal.4th 635');
   if (groups.length) {
     const seriousOther = live.some(r => !r.thirdStrike && r.classification.serious.length);
     if (seriousOther) {
@@ -334,9 +354,14 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
     }
     r.contributes = t;
     onLifeCounts = addTerms(onLifeCounts, t);
-    step(`Count ${r.n}: determinate enhancements on a life term, in full`, fmtTerm(t), 'PC 669; PC 1170.1(a)', r.id);
+    step(`Count ${r.n}: determinate enhancements on a life term, in full`, fmtTerm(t), 'People v. Felix (2000) 22 Cal.4th 651, 656', r.id);
   }
-  const terms6675 = s.priors.filter(p => p.allege6675a).length, sexual6675 = s.priors.filter(p => p.allege6675b).length;
+  // Jones: when PC 667(a) is imposed on a prior, that prior carries no PC 667.5 term.
+  const imposed667a = live.some(r => r.classification.serious.length);
+  const covered = (p: Prior) => imposed667a && p.allege667a && !p.juvenile && !p.sb1393Dismissed && p.isSeriousOrViolent;
+  for (const p of s.priors) if (covered(p) && (p.allege6675a || p.allege6675b))
+    step(`${p.section}: no PC 667.5 term, because PC 667(a) is imposed on the same prior`, '0', 'PC 667(a)(2); People v. Jones (1993) 5 Cal.4th 1142, 1150');
+  const terms6675 = s.priors.filter(p => p.allege6675a && !covered(p)).length, sexual6675 = s.priors.filter(p => p.allege6675b && !covered(p)).length;
   if (terms6675) {
     if (live.some(r => r.classification.violent.length)) { const t = term(36 * terms6675); status = addTerms(status, t); step(`Prior violent-felony prison terms, ${terms6675} × 3 years`, fmtTerm(t), 'PC 667.5(a)'); }
     else warn('6675a-no-violent', 'PC 667.5(a) is alleged, but no current count is a violent felony, so nothing was added.', 'PC 667.5(a)', undefined, 'info');
@@ -354,6 +379,12 @@ export function calculate(s: Scenario, opts: { today?: Date } = {}): Result {
   }
 
   const aggregate = addTerms(principal?.contributes ?? ZERO, subordinates, fullTerm, onLifeCounts, status);
+  if (principal && !chosen.length) {
+    const other = candidates.filter(r => r !== principal && compareTerms(full(r), full(principal)) === 0)
+      .reduce<CountResult | null>((a, b) => (!a || compareTerms(asSubordinate(b), asSubordinate(a)) < 0 ? b : a), null);
+    const gap = other ? compareTerms(asSubordinate(principal), asSubordinate(other)) : 0;
+    if (other && gap > 0) warn('principal-tie', `Counts ${principal.n} and ${other.n} tie for the longest term. With count ${other.n} as principal, the consecutive total would be ${fmtTerm(addTerms(aggregate, { months: 0, days: gap }))} instead of ${fmtTerm(aggregate)}.`, 'PC 1170.1(a)', principal.id, 'info');
+  }
   // A concurrent term runs alongside; it controls only when it is the longer one.
   let determinate = aggregate;
   const cc = counts.filter(r => r.role === 'concurrent').reduce<CountResult | null>((a, b) => (!a || compareTerms(full(b), full(a)) > 0 ? b : a), null);

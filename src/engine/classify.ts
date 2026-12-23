@@ -3,7 +3,7 @@ import type { Offense, YNC } from '../data/openpc';
 import type { Count, EnhancementOnCount } from './types';
 import { isAssault, isMurder } from './terms';
 
-export interface Reason { text: string; cite: string; gangFinding?: boolean }
+export interface Reason { text: string; cite: string; gangFinding?: boolean; stayed?: boolean }
 export interface Classification { serious: Reason[]; violent: Reason[]; sexReg: boolean; superStrike: boolean }
 
 export const defOf = (e: EnhancementOnCount): EnhancementDef => {
@@ -20,7 +20,7 @@ export function isBlocked(d: EnhancementDef, row: Offense, c: Count): boolean {
   return d.id.startsWith('pc-enh-12022_7_') && !isAttempt(c) && row.code === 'PC' && ['187', '191.5', '192', '192.5', '451', '452'].includes(row.base);
 }
 
-/** Step 5.3. A punishment-struck enhancement still classifies the count; a dismissed one doesn't. */
+/** Step 5.3. A punishment-struck or stayed finding still classifies the count; a dismissed one doesn't. */
 export function classify(c: Count, row: Offense, felony: boolean): Classification {
   const out: Classification = { serious: [], violent: [], sexReg: flagOn(row.sexReg, c.conditionalProved.sexReg), superStrike: false };
   if (!felony) return out;
@@ -39,14 +39,14 @@ export function classify(c: Count, row: Offense, felony: boolean): Classificatio
   out.superStrike = row.superStrike === 'Y' && (!attempted || attMurder);
 
   for (const e of c.enhancements) {
-    if (e.status !== 'imposed' && e.status !== 'punishment_struck') continue;
+    if (e.status === 'dismissed') continue;
     const d = defOf(e);
     if (isBlocked(d, row, c)) continue;
     const gangFinding = isGang(d) || undefined;
     const p = e.factProved && (!d.ifProved?.requires || d.ifProved.requires.some(r => `${row.code} ${row.section}` === r || `${row.code} ${row.section}`.startsWith(r + '('))) ? d.ifProved : undefined;
     for (const k of ['serious', 'violent'] as const) {
       const cite = d[k] ?? p?.[k];
-      if (cite) out[k].push({ text: d[k] ? 'Enhancement finding' : p!.label, cite, gangFinding });
+      if (cite) out[k].push({ text: d[k] ? 'Enhancement finding' : p!.label, cite, gangFinding, stayed: e.status === 'stayed' || undefined });
     }
   }
   return out;

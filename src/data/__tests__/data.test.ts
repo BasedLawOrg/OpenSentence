@@ -82,7 +82,7 @@ describe('enhancement catalog', () => {
     expect(e('pc-enh-12022_95').serious).toBeUndefined();
     expect(e('pc-enh-12022_95').ifProved?.serious).toBe('PC 1192.7(c)(8)');
     expect([e('pc-enh-667_51_a').scope, e('pc-enh-12022_1_b').scope]).toEqual(['status', 'status']);
-    expect(ENHANCEMENTS.filter(x => x.needsReview).map(x => x.id)).toEqual(['pc-enh-186_22_b_1_A']);
+    expect(ENHANCEMENTS.filter(x => x.needsReview).map(x => x.id)).toEqual([]);
   });
   it('has exactly one entry per Open P.C. enhancement row', () => {
     expect(ENHANCEMENTS.map(e => e.id).sort()).toEqual(OFFENSES.filter(o => o.severity === 'E').map(o => o.id).sort());
