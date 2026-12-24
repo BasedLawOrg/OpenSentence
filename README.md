@@ -9,11 +9,11 @@ It runs in your browser. Nothing you enter is sent anywhere, and there is no acc
 
 ## Using it
 
-Download `OpenSentence.html` from the [latest release](https://github.com/BasedLawOrg/OpenSentence/releases/latest) and open it in your browser. It is one file and works offline.
+Open [opensentence.netlify.app](https://opensentence.netlify.app). To work offline, download `OpenSentence.html` from the [latest release](https://github.com/BasedLawOrg/OpenSentence/releases/latest) and open it in your browser. It is one file.
 
 **Back up your cases.** They are saved only in the browser you use, on that computer, and clearing your browser data deletes them. Use **Export** on the Cases page to save a copy. You can protect the export with a passphrase, but a lost passphrase can't be recovered. If the app says storage is unavailable, export before you close it.
 
-The offline file and a hosted copy keep separate cases, as does each browser. Use Export and Import to move them.
+The offline file and the website keep separate cases, as does each browser. Use Export and Import to move them.
 
 ## What it covers
 
@@ -48,6 +48,6 @@ Needs Node 22+. Clone with `--recurse-submodules`.
 
 **Never commit client information.** Put names and case numbers in `.pii-blocklist` (gitignored), one per line, and the pre-commit hook rejects any commit that contains them.
 
-**Releasing:** set `version` in `package.json`, run the tests and both builds, and commit. Then tag the commit and attach the offline file: `gh release create v1.0.0 dist-single/OpenSentence.html`. Netlify reads `netlify.toml`, and `public/_headers` blocks the hosted app from making network requests.
+**Releasing:** set `version` in `package.json`, run the tests and both builds, and commit. Then tag the commit and attach the offline file: `gh release create v1.0.0 dist-single/OpenSentence.html`. Netlify rebuilds the website on every push to `main`. It reads `netlify.toml`, and `public/_headers` blocks the hosted app from making network requests.
 
 [`BUILD_PLAN.md`](BUILD_PLAN.md) is the design.
